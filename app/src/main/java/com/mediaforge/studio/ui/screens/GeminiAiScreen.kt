@@ -189,17 +189,19 @@ fun GeminiAiScreen(
                                 icon = Icons.AutoMirrored.Rounded.ArrowBack,
                                 description = "Kembali ke AI Studio",
                                 onClick = { overlayView = AiOverlayView.NONE },
-                                tint = Glass.Cyan
+                                tint = Glass.Cyan,
+                                framed = true
                             )
                         } else {
                             GlassIconButton(
                                 icon = Icons.Rounded.Bookmarks,
                                 description = "AI Vault",
                                 onClick = { overlayView = AiOverlayView.VAULT },
-                                tint = Glass.TextSecondary
+                                tint = Glass.TextSecondary,
+                                framed = true
                             )
                         }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(6.dp))
                         if (aiReady) {
                             OnlineBadge(
                                 label = engineBadge,

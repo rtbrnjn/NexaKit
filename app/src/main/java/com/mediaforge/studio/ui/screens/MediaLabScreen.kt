@@ -10,8 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,17 +18,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.FilterFrames
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -53,6 +45,7 @@ import com.mediaforge.studio.ui.components.GlassIconButton
 import com.mediaforge.studio.ui.components.GlassSegmentedBar
 import com.mediaforge.studio.ui.components.LiquidGlassTopHeader
 import com.mediaforge.studio.ui.components.LocalHazeState
+import com.mediaforge.studio.ui.components.StatusPill
 import com.mediaforge.studio.ui.screens.media.CollageTab
 import com.mediaforge.studio.ui.screens.media.CompressorTab
 import com.mediaforge.studio.ui.screens.media.MediaActionChooser
@@ -197,22 +190,12 @@ fun MediaLabScreen(
                                 icon = Icons.AutoMirrored.Rounded.ArrowBack,
                                 description = "Back to photo upload",
                                 onClick = { active = null },
-                                tint = Glass.Cyan
+                                tint = Glass.Cyan,
+                                framed = true
                             )
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Row(
-                            Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Glass.CardFillSubtle)
-                                .border(1.dp, Glass.Emerald.copy(alpha = 0.35f), RoundedCornerShape(50))
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(Modifier.size(6.dp).clip(CircleShape).background(Glass.Emerald))
                             Spacer(Modifier.width(6.dp))
-                            Text("Offline", color = Glass.TextPrimary, style = MaterialTheme.typography.labelSmall)
                         }
+                        StatusPill(label = "Offline", accent = Glass.Emerald)
                     }
                 }
             )

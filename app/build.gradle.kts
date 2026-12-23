@@ -20,8 +20,8 @@ android {
         applicationId = "com.mediaforge.studio"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.4.9"
+        versionCode = 17
+        versionName = "1.5.0"
         testInstrumentationRunner = "com.mediaforge.studio.NexaTestRunner"
     }
 

@@ -2,23 +2,35 @@
 
 **DocPix** *(formerly NexaKit / MediaForge Studio)* is an all-in-one Android document scanner, media lab & PDF utility suite built with **Kotlin**, **Jetpack Compose (Material 3)**, **Haze Frosted Glass**, **ML Kit Document Scanner & OCR**, **Room Database**, **PDFBox-Android**, and **Groq / Google Gemini Streaming REST API**.
 
-Designed around a clean, understated **Monochrome Liquid Glass** aesthetic (`#0B0E13` Dark / `#F4F6F9` Light) with translucent frosted surfaces, crisp `1.dp` borders, and seamless **Dark Mode**, **Light Mode**, and **System Default** theming.
+Designed around **Liquid Glass 2.0 (Editorial Precision)** (`#0B111E` Obsidian Aurora Dark / `#F3F7FC` Daylight Glass Atelier Light) engineered with **Google Stitch Canvas** (`DESIGN.md`), featuring diagonal specular glass rims, engraved accent squircle badges, tabular monospaced telemetry, and seamless **Dark Mode**, **Light Mode**, and **System Default** theming.
 
 ---
 
-## Download & Install APK (`v1.4.9`)
+## Download & Install APK (`v1.5.0`)
 
-- **Direct Download (`v1.4.9`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.4.9/DocPix.apk)
+- **Direct Download (`v1.5.0`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.5.0/DocPix.apk)
 - **All Releases:** [GitHub Releases](https://github.com/rtbrnjn/NexaKit/releases)
+- **Design System (`DESIGN.md` & Stitch Canvas):** [DocPix UI Upgrade on Stitch Canvas](https://stitch.google.com/projects/16712739461915724172)
 
 ### Panduan Instalasi Cepat
 1. Unduh `DocPix.apk` dari halaman Releases di atas (atau cukup tekan **"Update Sekarang"** langsung dari dalam aplikasi DocPix v1.4.8+ untuk unduh & instalasi otomatis!).
 2. Buka file APK di perangkat Android Anda (Android 8.0 / API 26+). Jika diminta, izinkan *Install from unknown sources*.
-3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.4.8** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
+3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.4.9** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
 
 ---
 
-## What's New in v1.4.9 ("Luminous Aurora & Daylight Backdrop, Markdown AI Formatting & Streamlined 2-Tab AI Studio")
+## What's New in v1.5.0 ("Liquid Glass 2.0: Editorial Precision via Stitch Canvas")
+- **Stitch Canvas Design System (`DESIGN.md`) & Token Upgrade (WCAG AA Verified):**
+  - **Obsidian Aurora Studio (Dark Mode)** `#0B111E` dan **Daylight Glass Atelier (Light Mode)** `#F3F7FC` dengan permukaan kaca bening (`0.068f -> 0.022f` Dark / `0.78f -> 0.48f` Light), border specular diagonal dengan hairline slate pada Light Mode, serta aksen radial glaze pada kartu unggulan.
+  - **Editorial Typography & Tabular Telemetry:** Skala tipografi lebih tegas (eyebrow minimum `12sp` uppercase tracking lebar) dipadu angka monospace tabular (`tnum`) untuk ukuran file, penghematan ruang penyimpanan, jumlah halaman, dan stempel waktu.
+  - **Dual-Tone Header & Engraved Icon Badges:** Prefix merek **`DocPix`** pada header atas diberi aksen *Precision Cyan*, seluruh ikon alat menggunakan `EngravedIconBadge` squircle berbingkai aksen, dan Floating Bottom Dock tampil lebih kontras di Light & Dark Mode.
+- **Media Lab Upload Hero Lebih Informatif:** Kartu unggah utama kini menampilkan 3 pil kapabilitas ringkas (**100% Offline**, **EXIF Safe**, **Batch ZIP**), kartu akses cepat **Scan Dokumen (Kamera)** berbingkai aksen, dan modul **Recent Creations** dengan telemetri ukuran/tanggal tabular.
+- **PDF Suite Editorial Categorized Hub:** 14 alat PDF kini dikelompokkan rapi agar jauh lebih mudah dipindai — 2 kartu unggulan spotlight di atas (**Scan Document** & **Ekstrak Teks PDF**), diikuti 3 kategori terstruktur (**CONVERT**, **ORGANIZE & OPTIMIZE**, **ANNOTATE & SECURITY**).
+- **AI Studio & Settings Lebih Rapi & Terstruktur:**
+  - **AI Studio:** Gelembung jawaban AI kini dilengkapi header `DocPix AI` + tombol salin melingkar berbingkai di kanan atas, gelembung pengguna bergaya gradasi Cyan-Blue, serta bar composer kaca frosted yang terpadu di atas dock.
+  - **Settings:** Kartu **Storage & Telemetry** dipromosikan tepat di bawah **Appearance** dengan tile sorotan emerald tabular (`Total Storage Saved`), tombol panduan API Key gratis terintegrasi rapi di dalam **Dual-Engine AI Vault**, dan pemilih tema kaca 3 arah lebih tegas.
+
+## Highlights in v1.4.9 ("Luminous Aurora & Daylight Backdrop, Markdown AI Formatting & Streamlined 2-Tab AI Studio")
 - **Latar Belakang Luminous Aurora & Daylight Studio (Anti-Slop UI + WCAG AA Verified):**
   - **Dark Mode:** Dasar *Deep Midnight Navy* (`#0D1320`) berpadu 3 *Luminous Mesh Light Orbs* (**Electric Cobalt `#2563EB`** `0.32f`, **Luminous Cyan `#06B6D4`** `0.26f`, **Soft Violet `#6366F1`** `0.24f`), sorotan *diagonal architectural light beam*, dan *micro-dot grid* `22.dp` di dalam `drawWithCache` (60/120fps tanpa lag).
   - **Light Mode:** Dasar *Crisp Ice White* (`#F0F5FA`) dengan *Luminous Pastel Mesh Orbs* (**Cerulean Sky `#60A5FA`** `0.42f`, **Mint Aqua `#34D399`** `0.32f`, **Soft Periwinkle `#A78BFA`** `0.30f`) di balik kartu kaca bening `0.58f → 0.30f` dengan kontras teks terverifikasi WCAG AA.

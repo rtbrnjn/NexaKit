@@ -512,15 +512,25 @@ private fun LiquidGlassBottomBar(
     val pillFill = remember(isDark) {
         if (isDark) {
             Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.06f))
+                listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.08f))
             )
         } else {
             Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.62f))
+                listOf(Color.White, Color.White.copy(alpha = 0.94f))
             )
         }
     }
-    val pillBorder = diagonalGlassBorder(isDark = isDark, strong = true)
+    val pillBorder = remember(isDark) {
+        if (isDark) {
+            Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.12f))
+            )
+        } else {
+            Brush.linearGradient(
+                listOf(Color(0xFF0F172A).copy(alpha = 0.08f), Color(0xFF0F172A).copy(alpha = 0.12f))
+            )
+        }
+    }
 
     BoxWithConstraints(
         modifier
@@ -584,13 +594,13 @@ private fun LiquidGlassBottomBar(
                         Icon(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
-                            tint = if (selected) (if (isDark) Glass.TextPrimary else Glass.Cyan) else Glass.TextSecondary,
-                            modifier = Modifier.size(21.dp)
+                            tint = if (selected) Glass.Cyan else Glass.TextSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = tab.label,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (selected) Glass.TextPrimary else Glass.TextSecondary,
                             maxLines = 1

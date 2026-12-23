@@ -13,8 +13,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +25,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -50,14 +51,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -68,6 +69,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.mediaforge.studio.ui.theme.Glass
@@ -162,6 +164,32 @@ fun Modifier.bringIntoViewOnFocus(textKey: Any? = null): Modifier {
         }
 }
 
+/**
+ * Signature Liquid Glass 2.0 engraved squircle or circular icon badge with accent fill and hairline rim.
+ */
+@Composable
+fun EngravedIconBadge(
+    icon: ImageVector,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 42.dp,
+    iconSize: Dp = 20.dp,
+    shape: Shape = RoundedCornerShape(14.dp),
+    contentDescription: String? = null
+) {
+    val isDark = Glass.IsDark
+    Box(
+        modifier
+            .size(size)
+            .clip(shape)
+            .background(accent.copy(alpha = if (isDark) 0.14f else 0.10f))
+            .border(1.dp, accent.copy(alpha = if (isDark) 0.30f else 0.24f), shape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription, tint = accent, modifier = Modifier.size(iconSize))
+    }
+}
+
 @Composable
 fun LiquidGlassPill(
     text: String,
@@ -178,16 +206,20 @@ fun LiquidGlassPill(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        if (pressed && enabled) 0.974f else 1f,
+        if (pressed && enabled) 0.978f else 1f,
         spring(stiffness = Spring.StiffnessMedium),
         label = "pillBtn"
     )
 
-    val borderBrush = if (isDark) Color.White.copy(alpha = if (primary) 0.20f else 0.12f)
-    else Color(0xFF0F172A).copy(alpha = if (primary) 0.16f else 0.09f)
-    val primaryFill = if (isDark) Color(0xFFF1F5F9) else Color(0xFF111827)
+    val borderColor = if (isDark) {
+        Color.White.copy(alpha = if (primary) 0.26f else 0.16f)
+    } else {
+        Color(0xFF0F172A).copy(alpha = if (primary) 0.14f else 0.12f)
+    }
+    val primaryFill = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+    val secondaryFill = if (isDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.88f)
     val contentColor = if (primary) {
-        if (isDark) Color(0xFF0B0E13) else Color.White
+        if (isDark) Color(0xFF090E18) else Color.White
     } else {
         Glass.TextPrimary
     }
@@ -195,18 +227,16 @@ fun LiquidGlassPill(
     Row(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.44f }
-            .height(if (compact) 40.dp else 52.dp)
+            .height(if (compact) 40.dp else 50.dp)
             .shadow(
-                elevation = if (primary) (if (isDark) 4.dp else 4.dp) else 0.dp,
+                elevation = if (primary) 4.dp else (if (isDark) 0.dp else 1.dp),
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (isDark) 0.25f else 0.10f),
-                spotColor = Color.Black.copy(alpha = if (isDark) 0.25f else 0.10f)
+                ambientColor = Color.Black.copy(alpha = if (isDark) 0.28f else 0.08f),
+                spotColor = Color.Black.copy(alpha = if (isDark) 0.28f else 0.08f)
             )
             .clip(shape)
-            .then(
-                if (primary) Modifier.background(primaryFill).border(1.dp, borderBrush, shape)
-                else Modifier.background(Glass.CardFill).border(1.dp, borderBrush, shape)
-            )
+            .background(if (primary) primaryFill else secondaryFill)
+            .border(1.dp, borderColor, shape)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = if (compact) 15.dp else 20.dp),
         horizontalArrangement = Arrangement.Center,
@@ -219,7 +249,7 @@ fun LiquidGlassPill(
         Text(
             text = text,
             color = contentColor,
-            style = MaterialTheme.typography.labelLarge,
+            style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -257,10 +287,20 @@ fun GlassIconButton(
     description: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    tint: Color = Glass.TextPrimary
+    tint: Color = Glass.TextPrimary,
+    framed: Boolean = false
 ) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(36.dp)) {
-        Icon(icon, description, tint = if (enabled) tint else Glass.TextDim, modifier = Modifier.size(20.dp))
+    val frameModifier = if (framed) {
+        Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(Glass.CardFillSubtle)
+            .border(1.dp, Glass.Stroke, CircleShape)
+    } else {
+        Modifier.size(36.dp)
+    }
+    IconButton(onClick = onClick, enabled = enabled, modifier = frameModifier) {
+        Icon(icon, description, tint = if (enabled) tint else Glass.TextDim, modifier = Modifier.size(19.dp))
     }
 }
 
@@ -275,13 +315,12 @@ fun GlassChip(
     val shape = RoundedCornerShape(50)
     val isDark = Glass.IsDark
     val fill = when {
-        selected && isDark -> Color.White.copy(alpha = 0.15f)
-        selected -> Color(0xFF0F172A).copy(alpha = 0.10f)
-        else -> Glass.CardFill
+        selected && isDark -> color.copy(alpha = 0.18f)
+        selected -> color.copy(alpha = 0.12f)
+        else -> Glass.CardFillSubtle
     }
     val stroke = when {
-        selected && isDark -> Color.White.copy(alpha = 0.28f)
-        selected -> Color(0xFF0F172A).copy(alpha = 0.22f)
+        selected -> color.copy(alpha = if (isDark) 0.44f else 0.34f)
         else -> Glass.Stroke
     }
     Box(
@@ -298,7 +337,7 @@ fun GlassChip(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = if (selected) Glass.TextPrimary else Glass.TextSecondary,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
     }
@@ -333,7 +372,7 @@ fun LabeledSlider(
     Column(modifier.blockParentPagerSwipe()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.bodyMedium, color = Glass.TextSecondary, modifier = Modifier.weight(1f))
-            Text(valueText, style = MaterialTheme.typography.labelLarge, color = Glass.Cyan)
+            Text(valueText, style = Glass.MonoSmall, fontWeight = FontWeight.Bold, color = Glass.Cyan)
         }
         Slider(
             value = value,
@@ -366,6 +405,9 @@ fun GlassTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     trailing: @Composable (() -> Unit)? = null
 ) {
+    val isDark = Glass.IsDark
+    val containerFocused = if (isDark) Glass.SurfaceContainer else Color.White
+    val containerUnfocused = if (isDark) Glass.SurfaceContainer.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.88f)
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -381,9 +423,9 @@ fun GlassTextField(
         trailingIcon = trailing,
         shape = RoundedCornerShape(18.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Glass.CardFill,
-            unfocusedContainerColor = Glass.CardFillSubtle,
-            focusedBorderColor = Glass.Cyan.copy(alpha = 0.7f),
+            focusedContainerColor = containerFocused,
+            unfocusedContainerColor = containerUnfocused,
+            focusedBorderColor = Glass.Cyan.copy(alpha = 0.85f),
             unfocusedBorderColor = Glass.Stroke,
             focusedLabelColor = Glass.Cyan,
             unfocusedLabelColor = Glass.TextSecondary,
@@ -404,7 +446,7 @@ fun GlassSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
             checkedTrackColor = Glass.Cyan,
             uncheckedThumbColor = Glass.TextSecondary,
             uncheckedTrackColor = Glass.CardFillSubtle,
-            uncheckedBorderColor = Color.Transparent
+            uncheckedBorderColor = Glass.Stroke
         )
     )
 }
@@ -414,7 +456,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
         modifier = modifier.padding(top = 2.dp),
-        color = Glass.Cyan,
+        color = Glass.TextDim,
         style = MaterialTheme.typography.labelSmall
     )
 }

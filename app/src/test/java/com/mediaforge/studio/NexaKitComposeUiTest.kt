@@ -63,19 +63,25 @@ class NexaKitMainNavigationUiTest {
 
     @Test
     fun bottomBarUploadFirstFlowAndFeedbackSheet_workEndToEnd() {
-        // 1. Starts on clean upload-first Media Lab without tool menu clutter (includes Document Scanner shortcut & Recent Creations)
+        // 1. Starts on clean upload-first Media Lab with Liquid Glass 2.0 capability pills, Document Scanner & Recent Creations
         composeRule.onNodeWithText("DocPix · Media Lab").assertIsDisplayed()
         composeRule.onNodeWithText("Unggah Foto untuk Memulai").assertIsDisplayed()
         composeRule.onNodeWithText("Pilih Foto dari Galeri").assertIsDisplayed()
-        composeRule.onNodeWithText("Scan Dokumen (Kamera)").assertIsDisplayed()
+        composeRule.onNodeWithText("100% Offline").assertIsDisplayed()
+        composeRule.onNodeWithText("EXIF Safe").assertIsDisplayed()
+        composeRule.onNodeWithText("Batch ZIP").assertIsDisplayed()
+        composeRule.onNodeWithText("Scan Dokumen (Kamera)").performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("Recent Creations")[0].performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Compression Settings").assertDoesNotExist()
 
-        // 2. Test HorizontalPager swipe left/right between tabs as well as bottom bar tap
+        // 2. Test HorizontalPager swipe left/right between tabs as well as categorized PDF Suite hub
         composeRule.onRoot().performTouchInput { swipeLeft() }
         composeRule.onNodeWithText("DocPix · PDF Suite").assertIsDisplayed()
         composeRule.onNodeWithText("Scan Document").assertIsDisplayed()
         composeRule.onNodeWithText("Ekstrak Teks PDF").assertIsDisplayed()
+        composeRule.onNodeWithText("CONVERT").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("ORGANIZE & OPTIMIZE").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("ANNOTATE & SECURITY").performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("Recent Creations").onLast().performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Ekstrak Teks PDF").performScrollTo().performClick()
@@ -115,10 +121,11 @@ class NexaKitMainNavigationUiTest {
         composeRule.onNodeWithContentDescription("AI Vault").performClick()
         composeRule.onNodeWithText("AI History Vault is empty").assertIsDisplayed()
 
-        // 4. Navigate to Settings, verify About DocPix + Adaptive Icon + Update Checker button, API Key Guide & Feedback Sheet
+        // 4. Navigate to Settings, verify Storage Telemetry, About DocPix v1.5.0 + Adaptive Icon + Update Checker, API Key Guide & Feedback Sheet
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("DocPix · Settings").assertIsDisplayed()
-        composeRule.onNodeWithText("DocPix v1.4.9 (Build 16)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("STORAGE & TELEMETRY").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("DocPix v1.5.0 (Build 17)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("DocPix app icon").assertIsDisplayed()
         composeRule.onNodeWithText("Cek Pembaruan").performScrollTo().assertIsDisplayed()
 
@@ -388,7 +395,7 @@ class LiquidGlassComponentsUiTest {
         }
 
         composeRule.onNodeWithText("Recent Creations").assertIsDisplayed()
-        composeRule.onNodeWithText("5 terakhir").assertIsDisplayed()
+        composeRule.onNodeWithText("5 berkas").assertIsDisplayed()
         composeRule.onNodeWithText("DocPix_File_1.pdf").assertIsDisplayed()
         composeRule.onNodeWithText("DocPix_File_5.pdf").assertIsDisplayed()
         composeRule.onNodeWithText("DocPix_File_6.pdf").assertDoesNotExist()

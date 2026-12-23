@@ -65,12 +65,37 @@ import kotlinx.coroutines.withContext
 // ------------------------------------------------------------------ Badges & Banners
 
 @Composable
-fun OfflineBadge(modifier: Modifier = Modifier, compact: Boolean = false) {
+fun StatusPill(
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val isDark = Glass.IsDark
+    val fill = if (isDark) accent.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.92f)
+    val border = accent.copy(alpha = if (isDark) 0.38f else 0.34f)
     Row(
         modifier
             .clip(RoundedCornerShape(50))
-            .background(Glass.CardFillSubtle)
-            .border(1.dp, Glass.Amber.copy(alpha = 0.40f), RoundedCornerShape(50))
+            .background(fill)
+            .border(1.dp, border, RoundedCornerShape(50))
+            .padding(horizontal = 11.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(accent))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = accent, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
+}
+
+@Composable
+fun OfflineBadge(modifier: Modifier = Modifier, compact: Boolean = false) {
+    val isDark = Glass.IsDark
+    val fill = if (isDark) Glass.Amber.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.92f)
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(fill)
+            .border(1.dp, Glass.Amber.copy(alpha = 0.38f), RoundedCornerShape(50))
             .padding(horizontal = 11.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -79,7 +104,7 @@ fun OfflineBadge(modifier: Modifier = Modifier, compact: Boolean = false) {
         Text(
             if (compact) "Offline Mode" else "Offline Mode — Media & PDF Tools Ready",
             color = Glass.Amber,
-            style = MaterialTheme.typography.labelSmall
+            style = MaterialTheme.typography.labelMedium
         )
     }
 }
@@ -89,20 +114,7 @@ fun OnlineBadge(
     modifier: Modifier = Modifier,
     label: String = "Gemini Online",
     accent: Color = Glass.Emerald
-) {
-    Row(
-        modifier
-            .clip(RoundedCornerShape(50))
-            .background(accent.copy(alpha = if (Glass.IsDark) 0.16f else 0.12f))
-            .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(50))
-            .padding(horizontal = 11.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(accent))
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = accent, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-    }
-}
+) = StatusPill(label = label, accent = accent, modifier = modifier)
 
 @Composable
 fun StatusBanner(message: UiMessage?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {

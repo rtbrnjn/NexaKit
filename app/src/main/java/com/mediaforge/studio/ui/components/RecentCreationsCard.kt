@@ -42,8 +42,8 @@ import com.mediaforge.studio.core.SavedFile
 import com.mediaforge.studio.ui.theme.Glass
 
 /**
- * Compact monochrome Liquid Glass card showing up to [maxItems] most recently processed files
- * with quick Open (`ACTION_VIEW`), Share (`ACTION_SEND`), and history-remove actions.
+ * Compact Liquid Glass 2.0 card showing up to [maxItems] most recently processed files
+ * with tabular monospaced telemetry and quick Open, Share, and Remove actions.
  */
 @Composable
 fun RecentCreationsCard(
@@ -68,7 +68,7 @@ fun RecentCreationsCard(
                 Icons.Rounded.History,
                 contentDescription = null,
                 tint = Glass.Cyan,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(17.dp)
             )
             Spacer(Modifier.width(7.dp))
             Text(
@@ -86,9 +86,9 @@ fun RecentCreationsCard(
                         .padding(horizontal = 9.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        "${recent.size} terakhir",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Glass.TextSecondary
+                        "${recent.size} berkas",
+                        style = Glass.MonoSmall,
+                        color = Glass.TextDim
                     )
                 }
             }
@@ -145,30 +145,28 @@ private fun RecentCreationRow(
                 uri = file.uri,
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp)),
+                    .clip(RoundedCornerShape(12.dp)),
                 maxDim = 160
             )
         } else {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Glass.CardFill)
-                    .border(1.dp, Glass.Stroke, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = when {
-                        file.isPdf -> Icons.Rounded.PictureAsPdf
-                        file.isZip -> Icons.Rounded.FolderZip
-                        file.name.endsWith(".docx", ignoreCase = true) -> Icons.Rounded.Description
-                        else -> Icons.Rounded.Image
-                    },
-                    contentDescription = null,
-                    tint = Glass.TextPrimary,
-                    modifier = Modifier.size(19.dp)
-                )
+            val badgeAccent = when {
+                file.isPdf -> Glass.Cyan
+                file.isZip -> Glass.Indigo
+                file.name.endsWith(".docx", ignoreCase = true) -> Glass.Indigo
+                else -> Glass.Emerald
             }
+            EngravedIconBadge(
+                icon = when {
+                    file.isPdf -> Icons.Rounded.PictureAsPdf
+                    file.isZip -> Icons.Rounded.FolderZip
+                    file.name.endsWith(".docx", ignoreCase = true) -> Icons.Rounded.Description
+                    else -> Icons.Rounded.Image
+                },
+                accent = badgeAccent,
+                size = 40.dp,
+                iconSize = 19.dp,
+                shape = RoundedCornerShape(12.dp)
+            )
         }
 
         Spacer(Modifier.width(10.dp))
@@ -176,15 +174,15 @@ private fun RecentCreationRow(
         Column(Modifier.weight(1f)) {
             Text(
                 text = file.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleSmall,
                 color = Glass.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${FileUtils.formatBytes(file.sizeBytes)} • ${FileUtils.formatDate(file.timestamp)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = Glass.TextSecondary,
+                text = "${FileUtils.formatBytes(file.sizeBytes)} · ${FileUtils.formatDate(file.timestamp)}",
+                style = Glass.MonoSmall,
+                color = Glass.TextDim,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -194,7 +192,7 @@ private fun RecentCreationRow(
             icon = Icons.AutoMirrored.Rounded.OpenInNew,
             description = "Buka ${file.name}",
             onClick = onOpen,
-            tint = Glass.TextPrimary
+            tint = Glass.TextSecondary
         )
         GlassIconButton(
             icon = Icons.Rounded.Share,

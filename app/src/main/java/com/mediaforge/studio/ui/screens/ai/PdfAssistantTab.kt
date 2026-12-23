@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -45,11 +46,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mediaforge.studio.ai.DocTask
 import com.mediaforge.studio.ui.components.ChoiceRow
+import com.mediaforge.studio.ui.components.EngravedIconBadge
 import com.mediaforge.studio.ui.components.GlassButton
 import com.mediaforge.studio.ui.components.GlassCard
 import com.mediaforge.studio.ui.components.GlassChip
@@ -69,6 +74,9 @@ import com.mediaforge.studio.ui.components.ProgressOverlay
 import com.mediaforge.studio.ui.components.SectionLabel
 import com.mediaforge.studio.ui.components.StatusBanner
 import com.mediaforge.studio.ui.components.bringIntoViewOnFocus
+import com.mediaforge.studio.ui.components.clearGlassFillBrush
+import com.mediaforge.studio.ui.components.diagonalGlassBorder
+import com.mediaforge.studio.ui.components.liquidGlassChrome
 import com.mediaforge.studio.ui.theme.Glass
 import com.mediaforge.studio.vm.ExtractDepth
 import com.mediaforge.studio.vm.PdfAiViewModel
@@ -109,6 +117,20 @@ internal fun PdfAssistantTab(
 
     val density = LocalDensity.current
     val imeOpen = WindowInsets.ime.getBottom(density) > 0
+    val isDark = Glass.IsDark
+    val userBubbleBrush = remember(isDark) {
+        if (isDark) {
+            Brush.linearGradient(
+                listOf(Color(0xFF38BDF8).copy(alpha = 0.18f), Color(0xFF2563EB).copy(alpha = 0.12f))
+            )
+        } else {
+            Brush.linearGradient(
+                listOf(Color(0xFF1D4ED8).copy(alpha = 0.12f), Color(0xFF3B82F6).copy(alpha = 0.08f))
+            )
+        }
+    }
+    val aiFillBrush = clearGlassFillBrush(isDark = isDark)
+    val aiBorderBrush = diagonalGlassBorder(isDark = isDark)
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -117,20 +139,26 @@ internal fun PdfAssistantTab(
                 .imePadding()
                 .let { if (hazeState != null) it.hazeSource(hazeState, zIndex = 1f) else it }
                 .padding(horizontal = 16.dp)
-                .padding(top = topPadding, bottom = if (imeOpen) 12.dp else 108.dp),
+                .padding(top = topPadding, bottom = if (imeOpen) 10.dp else 104.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             StatusBanner(message, vm::dismissMessage)
 
             val src = source
             if (src != null) {
-                GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                GlassCard(Modifier.fillMaxWidth(), accent = Glass.Cyan, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.PictureAsPdf, null, tint = Glass.Cyan)
+                        EngravedIconBadge(
+                            icon = Icons.Rounded.PictureAsPdf,
+                            accent = Glass.Cyan,
+                            size = 36.dp,
+                            iconSize = 18.dp,
+                            shape = RoundedCornerShape(10.dp)
+                        )
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(src.name, style = MaterialTheme.typography.titleMedium, color = Glass.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${src.pageCount}p • $extractInfo", style = MaterialTheme.typography.bodySmall, color = Glass.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(src.name, style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${src.pageCount}p · $extractInfo", style = Glass.MonoSmall, color = Glass.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         GlassIconButton(Icons.Rounded.Tune, "Page scope & OCR", { showScope = !showScope }, tint = if (showScope) Glass.Cyan else Glass.TextSecondary)
                         if (messages.isNotEmpty()) {
@@ -213,16 +241,14 @@ internal fun PdfAssistantTab(
                         GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
                             if (src == null) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        Modifier
-                                            .size(38.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Glass.Cyan.copy(alpha = if (Glass.IsDark) 0.16f else 0.12f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Rounded.PictureAsPdf, null, tint = Glass.Cyan, modifier = Modifier.size(20.dp))
-                                    }
-                                    Spacer(Modifier.width(10.dp))
+                                    EngravedIconBadge(
+                                        icon = Icons.Rounded.PictureAsPdf,
+                                        accent = Glass.Cyan,
+                                        size = 40.dp,
+                                        iconSize = 20.dp,
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    Spacer(Modifier.width(12.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text("Chat AI & Tanya PDF", style = MaterialTheme.typography.titleMedium, color = Glass.TextPrimary)
                                         Hint("Tanya langsung di bawah atau lampirkan PDF.")
@@ -247,59 +273,71 @@ internal fun PdfAssistantTab(
                     }
                 } else {
                     items(messages) { msg ->
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = if (msg.fromUser) Arrangement.End else Arrangement.Start
-                        ) {
-                            val shape = RoundedCornerShape(
-                                topStart = 18.dp,
-                                topEnd = 18.dp,
-                                bottomStart = if (msg.fromUser) 18.dp else 4.dp,
-                                bottomEnd = if (msg.fromUser) 4.dp else 18.dp
-                            )
+                        if (msg.fromUser) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                val userShape = RoundedCornerShape(
+                                    topStart = 20.dp,
+                                    topEnd = 20.dp,
+                                    bottomStart = 20.dp,
+                                    bottomEnd = 6.dp
+                                )
+                                Column(
+                                    Modifier
+                                        .widthIn(max = 305.dp)
+                                        .clip(userShape)
+                                        .background(userBubbleBrush)
+                                        .border(1.dp, Glass.Cyan.copy(alpha = 0.34f), userShape)
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                                ) {
+                                    Text(msg.text, style = MaterialTheme.typography.bodyMedium, color = Glass.TextPrimary)
+                                }
+                            }
+                        } else {
+                            val aiShape = RoundedCornerShape(20.dp)
                             Column(
                                 Modifier
-                                    .widthIn(max = 315.dp)
-                                    .clip(shape)
-                                    .background(
-                                        if (msg.fromUser) Glass.Cyan.copy(alpha = if (Glass.IsDark) 0.20f else 0.14f)
-                                        else Glass.CardFill
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (msg.fromUser) Glass.Cyan.copy(alpha = 0.45f) else Glass.Stroke,
-                                        shape
-                                    )
-                                    .padding(12.dp)
+                                    .fillMaxWidth()
+                                    .clip(aiShape)
+                                    .background(aiFillBrush)
+                                    .border(1.dp, aiBorderBrush, aiShape)
+                                    .padding(14.dp)
                             ) {
-                                if (!msg.fromUser && msg.isStreaming) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.8.dp, color = Glass.Cyan)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(msg.streamPhase ?: "Streaming…", style = MaterialTheme.typography.labelSmall, color = Glass.Cyan)
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = Glass.Emerald,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(7.dp))
+                                    Text(
+                                        if (msg.isStreaming) (msg.streamPhase ?: "Menjawab…") else "DocPix AI",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = if (msg.isStreaming) Glass.Cyan else Glass.TextPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (msg.isStreaming) {
+                                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.8.dp, color = Glass.Cyan)
+                                    } else if (msg.text.isNotBlank()) {
+                                        GlassIconButton(
+                                            icon = Icons.Rounded.ContentCopy,
+                                            description = "Salin jawaban",
+                                            onClick = { copyToClipboard(ctx, "AI Answer", msg.text) },
+                                            tint = Glass.TextSecondary,
+                                            framed = true
+                                        )
                                     }
-                                    if (msg.text.isNotEmpty()) Spacer(Modifier.height(6.dp))
                                 }
                                 if (msg.text.isNotEmpty()) {
-                                    if (msg.fromUser) {
-                                        Text(msg.text, style = MaterialTheme.typography.bodyMedium, color = Glass.TextPrimary)
-                                    } else {
-                                        MarkdownText(
-                                            text = msg.text,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = Glass.TextPrimary
-                                        )
-                                    }
-                                }
-                                if (!msg.fromUser && !msg.isStreaming && msg.text.isNotBlank()) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                        GlassIconButton(
-                                            Icons.Rounded.ContentCopy,
-                                            "Salin jawaban",
-                                            { copyToClipboard(ctx, "AI Answer", msg.text) },
-                                            tint = Glass.Cyan
-                                        )
-                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    MarkdownText(
+                                        text = msg.text,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Glass.TextPrimary
+                                    )
                                 }
                             }
                         }
@@ -307,70 +345,99 @@ internal fun PdfAssistantTab(
                 }
             }
 
-            QuickPasteResetRow(
-                hasText = question.isNotBlank(),
-                onPaste = { pasted -> question = if (question.isBlank()) pasted else "$question $pasted" },
-                onClear = { question = "" }
-            )
-
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (src == null) {
-                    GlassIconButton(
-                        icon = Icons.Rounded.PictureAsPdf,
-                        description = "Lampirkan PDF",
-                        onClick = { picker.launch(arrayOf("application/pdf")) },
-                        tint = Glass.Cyan
+            // Frosted Glass Pinned Composer Dock
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .liquidGlassChrome(
+                        shape = RoundedCornerShape(22.dp),
+                        hazeState = hazeState,
+                        blurRadius = 14.dp,
+                        shadowElevation = 6.dp
                     )
-                    if (messages.isNotEmpty()) {
-                        GlassIconButton(
-                            icon = Icons.Rounded.DeleteSweep,
-                            description = "Bersihkan chat",
-                            onClick = vm::clearChat
-                        )
-                    }
-                    Spacer(Modifier.width(4.dp))
-                }
-                GlassTextField(
-                    value = question,
-                    onValueChange = { question = it },
-                    label = if (src != null) "Tanya tentang PDF ini…" else "Tanya apa saja atau tentang PDF…",
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .bringIntoViewOnFocus(question.length)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                QuickPasteResetRow(
+                    hasText = question.isNotBlank(),
+                    onPaste = { pasted -> question = if (question.isBlank()) pasted else "$question $pasted" },
+                    onClear = { question = "" }
                 )
-                Spacer(Modifier.width(8.dp))
-                if (isStreaming) {
-                    Box(
-                        Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(Glass.Danger.copy(alpha = 0.16f))
-                            .border(1.dp, Glass.Danger.copy(alpha = 0.5f), CircleShape)
-                            .clickable { vm.stopStreaming() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.StopCircle, "Stop", tint = Glass.Danger)
-                    }
-                } else {
-                    Box(
-                        Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(if (aiReady && question.isNotBlank()) Glass.Cyan else Glass.CardFill)
-                            .border(1.dp, Glass.Stroke, CircleShape)
-                            .clickable(enabled = aiReady && question.isNotBlank()) {
-                                val q = question
-                                question = ""
-                                vm.ask(q)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.Send,
-                            "Kirim",
-                            tint = if (aiReady && question.isNotBlank()) Glass.OnAccent else Glass.TextDim
+
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (src == null) {
+                        GlassIconButton(
+                            icon = Icons.Rounded.PictureAsPdf,
+                            description = "Lampirkan PDF",
+                            onClick = { picker.launch(arrayOf("application/pdf")) },
+                            tint = Glass.Cyan,
+                            framed = true
                         )
+                        if (messages.isNotEmpty()) {
+                            Spacer(Modifier.width(4.dp))
+                            GlassIconButton(
+                                icon = Icons.Rounded.DeleteSweep,
+                                description = "Bersihkan chat",
+                                onClick = vm::clearChat,
+                                framed = true
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    GlassTextField(
+                        value = question,
+                        onValueChange = { question = it },
+                        label = if (src != null) "Tanya tentang PDF ini…" else "Tanya apa saja atau tentang PDF…",
+                        singleLine = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .bringIntoViewOnFocus(question.length)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    if (isStreaming) {
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Glass.Danger.copy(alpha = 0.16f))
+                                .border(1.dp, Glass.Danger.copy(alpha = 0.5f), CircleShape)
+                                .clickable { vm.stopStreaming() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.StopCircle, "Stop", tint = Glass.Danger, modifier = Modifier.size(20.dp))
+                        }
+                    } else {
+                        val canSend = aiReady && question.isNotBlank()
+                        val sendFill = when {
+                            canSend && isDark -> Color(0xFFF8FAFC)
+                            canSend -> Color(0xFF0F172A)
+                            else -> Glass.CardFillSubtle
+                        }
+                        val sendTint = when {
+                            canSend && isDark -> Color(0xFF090E18)
+                            canSend -> Color.White
+                            else -> Glass.TextDim
+                        }
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(sendFill)
+                                .border(1.dp, Glass.Stroke, CircleShape)
+                                .clickable(enabled = canSend) {
+                                    val q = question
+                                    question = ""
+                                    vm.ask(q)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.Send,
+                                "Kirim",
+                                tint = sendTint,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                     }
                 }
             }

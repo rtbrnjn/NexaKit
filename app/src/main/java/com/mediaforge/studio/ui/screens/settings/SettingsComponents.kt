@@ -346,15 +346,16 @@ internal fun ThemePillSelector(
     val modes = ThemeMode.entries
     val selectedIndex = modes.indexOf(themeMode).coerceAtLeast(0)
     val isDark = Glass.IsDark
-    val pillShape = RoundedCornerShape(50)
+    val trackShape = RoundedCornerShape(22.dp)
+    val pillShape = RoundedCornerShape(18.dp)
     val borderColor = plainGlassBorderColor(isDark = isDark, strong = true)
 
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .clip(pillShape)
-            .background(Glass.CardFill)
-            .border(1.dp, Glass.Stroke, pillShape)
+            .clip(trackShape)
+            .background(Glass.CardFillSubtle)
+            .border(1.dp, Glass.Stroke, trackShape)
             .padding(4.dp)
     ) {
         val tabWidth = maxWidth / modes.size
@@ -371,11 +372,11 @@ internal fun ThemePillSelector(
                     .width(tabWidth)
                     .fillMaxHeight()
                     .then(
-                        if (!isDark) Modifier.shadow(4.dp, pillShape, ambientColor = Color.Black.copy(alpha = 0.08f))
+                        if (!isDark) Modifier.shadow(3.dp, pillShape, ambientColor = Color.Black.copy(alpha = 0.08f))
                         else Modifier
                     )
                     .clip(pillShape)
-                    .background(if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.92f))
+                    .background(if (isDark) Color.White.copy(alpha = 0.16f) else Color.White)
                     .border(1.dp, borderColor, pillShape)
             )
 
@@ -397,7 +398,7 @@ internal fun ThemePillSelector(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(icon, null, tint = if (selected) (if (isDark) Color.White else Glass.Cyan) else Glass.TextSecondary, modifier = Modifier.size(15.dp))
+                        Icon(icon, null, tint = if (selected) Glass.Cyan else Glass.TextSecondary, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
                         Text(
                             mode.label,
