@@ -38,37 +38,37 @@ data class GlassPalette(
     val textDim: Color
 )
 
-/** Obsidian Aurora Studio (Liquid Glass 2.0 Dark Mode — WCAG AA verified). */
+/** Zero-Blur Crystal Clear Liquid Glass — Dark Mode (Color lives ONLY in the aurora backdrop). */
 val DarkGlassPalette = GlassPalette(
     isDark = true,
-    bg = Color(0xFF0B111E),
-    surface = Color(0xFF11192B),
-    surfaceContainer = Color(0xFF162036),
-    cardFill = Color.White.copy(alpha = 0.068f),
-    cardFillSubtle = Color.White.copy(alpha = 0.042f),
-    navFill = Color(0xD611192B),
-    stroke = Color.White.copy(alpha = 0.14f),
+    bg = Color(0xFF070B14),
+    surface = Color(0xFF0E1525),
+    surfaceContainer = Color(0xFF141E33),
+    cardFill = Color.White.copy(alpha = 0.065f),
+    cardFillSubtle = Color.White.copy(alpha = 0.045f),
+    navFill = Color.White.copy(alpha = 0.055f),
+    stroke = Color.White.copy(alpha = 0.24f),
     cyan = Color(0xFF38BDF8),
     emerald = Color(0xFF34D399),
     indigo = Color(0xFF818CF8),
     amber = Color(0xFFFBBF24),
     danger = Color(0xFFFB7185),
-    onAccent = Color(0xFF090E18),
-    textPrimary = Color(0xFFF8FAFC),
-    textSecondary = Color(0xFFCBD5E1),
-    textDim = Color(0xFF9FB1C8)
+    onAccent = Color(0xFF070B14),
+    textPrimary = Color(0xFFFFFFFF),
+    textSecondary = Color(0xFFDCE6F2),
+    textDim = Color(0xFFB4C3D6)
 )
 
-/** Daylight Glass Atelier (Liquid Glass 2.0 Light Mode — WCAG AA verified). */
+/** Zero-Blur Crystal Clear Liquid Glass — Light Mode (Color lives ONLY in the daylight aurora backdrop). */
 val LightGlassPalette = GlassPalette(
     isDark = false,
-    bg = Color(0xFFF3F7FC),
+    bg = Color(0xFFEAF2FB),
     surface = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFEBF1F8),
-    cardFill = Color.White.copy(alpha = 0.72f),
-    cardFillSubtle = Color(0xFF0F172A).copy(alpha = 0.04f),
-    navFill = Color.White.copy(alpha = 0.74f),
-    stroke = Color(0xFF0F172A).copy(alpha = 0.10f),
+    surfaceContainer = Color(0xFFE2ECF7),
+    cardFill = Color.White.copy(alpha = 0.34f),
+    cardFillSubtle = Color.White.copy(alpha = 0.22f),
+    navFill = Color.White.copy(alpha = 0.28f),
+    stroke = Color.White.copy(alpha = 0.86f),
     cyan = Color(0xFF1D4ED8),
     emerald = Color(0xFF047857),
     indigo = Color(0xFF4338CA),
@@ -76,13 +76,13 @@ val LightGlassPalette = GlassPalette(
     danger = Color(0xFFBE123C),
     onAccent = Color.White,
     textPrimary = Color(0xFF0B1324),
-    textSecondary = Color(0xFF334155),
+    textSecondary = Color(0xFF283548),
     textDim = Color(0xFF475569)
 )
 
 val LocalGlassPalette = staticCompositionLocalOf { DarkGlassPalette }
 
-/** Liquid Glass 2.0 (Editorial Precision) design tokens across Light & Dark themes. */
+/** Pure Colorless Crystal Clear Liquid Glass design tokens across Light & Dark themes. */
 object Glass {
     val current: GlassPalette
         @Composable @ReadOnlyComposable get() = LocalGlassPalette.current
@@ -126,7 +126,7 @@ object Glass {
 }
 
 private val DarkScheme = darkColorScheme(
-    primary = DarkGlassPalette.cyan,
+    primary = DarkGlassPalette.textPrimary,
     onPrimary = DarkGlassPalette.onAccent,
     secondary = DarkGlassPalette.emerald,
     onSecondary = DarkGlassPalette.onAccent,
@@ -142,7 +142,7 @@ private val DarkScheme = darkColorScheme(
 )
 
 private val LightScheme = lightColorScheme(
-    primary = LightGlassPalette.cyan,
+    primary = LightGlassPalette.textPrimary,
     onPrimary = LightGlassPalette.onAccent,
     secondary = LightGlassPalette.emerald,
     onSecondary = LightGlassPalette.onAccent,
@@ -168,15 +168,15 @@ private val Type = Typography(
     titleLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.5).sp
+        fontSize = 19.sp,
+        lineHeight = 23.sp,
+        letterSpacing = (-0.45).sp
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 15.5.sp,
-        lineHeight = 21.sp,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
         letterSpacing = (-0.15).sp
     ),
     titleSmall = TextStyle(

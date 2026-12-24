@@ -120,17 +120,18 @@ internal fun PdfAssistantTab(
     val isDark = Glass.IsDark
     val userBubbleBrush = remember(isDark) {
         if (isDark) {
-            Brush.linearGradient(
-                listOf(Color(0xFF38BDF8).copy(alpha = 0.18f), Color(0xFF2563EB).copy(alpha = 0.12f))
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.03f))
             )
         } else {
-            Brush.linearGradient(
-                listOf(Color(0xFF1D4ED8).copy(alpha = 0.12f), Color(0xFF3B82F6).copy(alpha = 0.08f))
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.48f), Color.White.copy(alpha = 0.16f))
             )
         }
     }
     val aiFillBrush = clearGlassFillBrush(isDark = isDark)
     val aiBorderBrush = diagonalGlassBorder(isDark = isDark)
+    val strongBorderBrush = diagonalGlassBorder(isDark = isDark, strong = true)
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -286,7 +287,7 @@ internal fun PdfAssistantTab(
                                         .widthIn(max = 305.dp)
                                         .clip(userShape)
                                         .background(userBubbleBrush)
-                                        .border(1.dp, Glass.Cyan.copy(alpha = 0.34f), userShape)
+                                        .border(1.dp, strongBorderBrush, userShape)
                                         .padding(horizontal = 14.dp, vertical = 10.dp)
                                 ) {
                                     Text(msg.text, style = MaterialTheme.typography.bodyMedium, color = Glass.TextPrimary)
@@ -309,24 +310,24 @@ internal fun PdfAssistantTab(
                                     Icon(
                                         Icons.Rounded.AutoAwesome,
                                         contentDescription = null,
-                                        tint = Glass.Emerald,
+                                        tint = Glass.TextPrimary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(Modifier.width(7.dp))
                                     Text(
                                         if (msg.isStreaming) (msg.streamPhase ?: "Menjawab…") else "DocPix AI",
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = if (msg.isStreaming) Glass.Cyan else Glass.TextPrimary,
+                                        color = Glass.TextPrimary,
                                         modifier = Modifier.weight(1f)
                                     )
                                     if (msg.isStreaming) {
-                                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.8.dp, color = Glass.Cyan)
+                                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.8.dp, color = Glass.TextPrimary)
                                     } else if (msg.text.isNotBlank()) {
                                         GlassIconButton(
                                             icon = Icons.Rounded.ContentCopy,
                                             description = "Salin jawaban",
                                             onClick = { copyToClipboard(ctx, "AI Answer", msg.text) },
-                                            tint = Glass.TextSecondary,
+                                            tint = Glass.TextPrimary,
                                             framed = true
                                         )
                                     }
@@ -408,22 +409,28 @@ internal fun PdfAssistantTab(
                         }
                     } else {
                         val canSend = aiReady && question.isNotBlank()
-                        val sendFill = when {
-                            canSend && isDark -> Color(0xFFF8FAFC)
-                            canSend -> Color(0xFF0F172A)
-                            else -> Glass.CardFillSubtle
-                        }
-                        val sendTint = when {
-                            canSend && isDark -> Color(0xFF090E18)
-                            canSend -> Color.White
-                            else -> Glass.TextDim
+                        val sendBrush = remember(isDark, canSend) {
+                            when {
+                                canSend && isDark -> Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f))
+                                )
+                                canSend -> Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.68f), Color.White.copy(alpha = 0.28f))
+                                )
+                                isDark -> Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.02f))
+                                )
+                                else -> Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.12f))
+                                )
+                            }
                         }
                         Box(
                             Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(sendFill)
-                                .border(1.dp, Glass.Stroke, CircleShape)
+                                .background(sendBrush)
+                                .border(1.dp, if (canSend) strongBorderBrush else aiBorderBrush, CircleShape)
                                 .clickable(enabled = canSend) {
                                     val q = question
                                     question = ""
@@ -434,7 +441,7 @@ internal fun PdfAssistantTab(
                             Icon(
                                 Icons.AutoMirrored.Rounded.Send,
                                 "Kirim",
-                                tint = sendTint,
+                                tint = if (canSend) Glass.TextPrimary else Glass.TextDim,
                                 modifier = Modifier.size(19.dp)
                             )
                         }

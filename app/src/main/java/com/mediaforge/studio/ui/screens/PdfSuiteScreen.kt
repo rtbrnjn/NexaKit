@@ -7,6 +7,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +19,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -47,10 +51,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -62,6 +68,8 @@ import com.mediaforge.studio.ui.components.LocalHazeState
 import com.mediaforge.studio.ui.components.RecentCreationsCard
 import com.mediaforge.studio.ui.components.SectionLabel
 import com.mediaforge.studio.ui.components.StatusPill
+import com.mediaforge.studio.ui.components.clearGlassScrollMask
+import com.mediaforge.studio.ui.components.diagonalGlassBorder
 import com.mediaforge.studio.ui.screens.pdf.CompressPdfScreen
 import com.mediaforge.studio.ui.screens.pdf.DocumentScannerScreen
 import com.mediaforge.studio.ui.screens.pdf.EditPdfScreen
@@ -92,39 +100,27 @@ import com.mediaforge.studio.vm.SplitPdfViewModel
 import com.mediaforge.studio.vm.TextToPdfViewModel
 import com.mediaforge.studio.vm.UnlockPdfViewModel
 import com.mediaforge.studio.vm.WatermarkPdfViewModel
-import dev.chrisbanes.haze.hazeSource
-
-private enum class ToolTone { CYAN, EMERALD, INDIGO, AMBER, ROSE }
 
 enum class PdfTool(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
-    private val tone: ToolTone
+    val pillTag: String? = null
 ) {
-    SCAN_DOCUMENT("Scan Document", "Auto-crop kamera ke PDF tajam", Icons.Rounded.DocumentScanner, ToolTone.CYAN),
-    EXTRACT_TEXT("Ekstrak Teks PDF", "OCR lokal & kirim cepat ke AI", Icons.Rounded.TextFields, ToolTone.EMERALD),
-    PDF_TO_WORD("PDF to Word", "Ekspor PDF ke berkas .docx", Icons.Rounded.Description, ToolTone.CYAN),
-    WORD_TO_PDF("Word to PDF", ".docx, Markdown atau teks", Icons.AutoMirrored.Rounded.TextSnippet, ToolTone.INDIGO),
-    IMAGES_TO_PDF("Images to PDF", "Foto galeri jadi satu PDF", Icons.Rounded.PictureAsPdf, ToolTone.EMERALD),
-    PDF_TO_IMAGES("PDF to Images", "Render halaman ke JPG/PNG", Icons.Rounded.Image, ToolTone.CYAN),
-    MERGE("Merge PDFs", "Gabung & atur urutan file", Icons.AutoMirrored.Rounded.MergeType, ToolTone.INDIGO),
-    SPLIT("Split / Extract", "Pisahkan rentang halaman", Icons.Rounded.ContentCut, ToolTone.AMBER),
-    COMPRESS("Compress PDF", "Kecilkan ukuran tanpa buram", Icons.Rounded.Compress, ToolTone.EMERALD),
-    ROTATE_DELETE("Rotate & Delete", "Putar arah atau hapus halaman", Icons.Rounded.Rotate90DegreesCw, ToolTone.CYAN),
-    PAGE_NUMBERS("Page Numbers", "Nomor halaman otomatis 1 of N", Icons.Rounded.FormatListNumbered, ToolTone.INDIGO),
-    WATERMARK("Text Watermark", "Cap teks diagonal transparan", Icons.Rounded.WaterDrop, ToolTone.AMBER),
-    PROTECT("Protect PDF", "Kunci dokumen dengan sandi", Icons.Rounded.Lock, ToolTone.ROSE),
-    UNLOCK("Unlock PDF", "Hapus proteksi sandi PDF", Icons.Rounded.LockOpen, ToolTone.EMERALD);
-
-    @Composable
-    fun accentColor(): Color = when (tone) {
-        ToolTone.CYAN -> Glass.Cyan
-        ToolTone.EMERALD -> Glass.Emerald
-        ToolTone.INDIGO -> Glass.Indigo
-        ToolTone.AMBER -> Glass.Amber
-        ToolTone.ROSE -> Glass.Danger
-    }
+    SCAN_DOCUMENT("Scan Document", "Auto-crop kamera ke PDF tajam", Icons.Rounded.DocumentScanner, "Kamera"),
+    EXTRACT_TEXT("Ekstrak Teks PDF", "OCR lokal cepat ke AI Studio", Icons.Rounded.TextFields, "OCR Offline"),
+    PDF_TO_WORD("PDF to Word", "Ekspor PDF ke berkas .docx", Icons.Rounded.Description),
+    WORD_TO_PDF("Word to PDF", ".docx, Markdown atau teks", Icons.AutoMirrored.Rounded.TextSnippet),
+    IMAGES_TO_PDF("Images to PDF", "Foto galeri jadi satu PDF", Icons.Rounded.PictureAsPdf),
+    PDF_TO_IMAGES("PDF to Images", "Render halaman ke JPG/PNG", Icons.Rounded.Image),
+    MERGE("Merge PDFs", "Gabung & atur urutan file", Icons.AutoMirrored.Rounded.MergeType),
+    SPLIT("Split / Extract", "Pisahkan rentang halaman", Icons.Rounded.ContentCut),
+    COMPRESS("Compress PDF", "Kecilkan ukuran tanpa buram", Icons.Rounded.Compress),
+    ROTATE_DELETE("Rotate & Delete", "Putar arah atau hapus halaman", Icons.Rounded.Rotate90DegreesCw),
+    PAGE_NUMBERS("Page Numbers", "Nomor halaman otomatis 1 of N", Icons.Rounded.FormatListNumbered),
+    WATERMARK("Text Watermark", "Cap teks diagonal transparan", Icons.Rounded.WaterDrop),
+    PROTECT("Protect PDF", "Kunci dokumen dengan sandi", Icons.Rounded.Lock),
+    UNLOCK("Unlock PDF", "Hapus proteksi sandi PDF", Icons.Rounded.LockOpen)
 }
 
 private val PdfFeaturedTools = listOf(PdfTool.SCAN_DOCUMENT, PdfTool.EXTRACT_TEXT)
@@ -211,6 +207,7 @@ private fun PdfHubGrid(
     onRemoveRecent: (SavedFile) -> Unit
 ) {
     val chromeHaze = LocalHazeState.current
+    val isDark = Glass.IsDark
     var headerHeightPx by remember { mutableIntStateOf(0) }
     val topPadding = with(LocalDensity.current) { headerHeightPx.toDp() } + 10.dp
 
@@ -218,85 +215,128 @@ private fun PdfHubGrid(
         Column(
             Modifier
                 .fillMaxSize()
-                .let { if (chromeHaze != null) it.hazeSource(chromeHaze, zIndex = 1f) else it }
+                .clearGlassScrollMask(topFade = 24.dp, bottomFade = 36.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(top = topPadding, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Featured 2-Up Spotlight Cards (Scan Document & Extract Text OCR)
+            // Top Featured 2-Up Centered Clear Glass Spotlight Cards
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PdfFeaturedTools.forEach { tool ->
-                    val accent = tool.accentColor()
                     GlassCard(
                         modifier = Modifier.weight(1f),
-                        accent = accent,
+                        accent = Glass.TextPrimary,
                         onClick = { onSelect(tool) },
-                        contentPadding = PaddingValues(16.dp)
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 18.dp)
                     ) {
-                        EngravedIconBadge(
-                            icon = tool.icon,
-                            accent = accent,
-                            size = 44.dp,
-                            iconSize = 22.dp,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            tool.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Glass.TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            tool.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Glass.TextSecondary,
-                            maxLines = 2,
-                            minLines = 2
-                        )
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            EngravedIconBadge(
+                                icon = tool.icon,
+                                size = 54.dp,
+                                iconSize = 24.dp,
+                                shape = CircleShape
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                tool.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Glass.TextPrimary,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                tool.subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Glass.TextSecondary,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                minLines = 2
+                            )
+                            if (tool.pillTag != null) {
+                                Spacer(Modifier.height(10.dp))
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
+                                        .border(1.dp, diagonalGlassBorder(isDark = isDark), RoundedCornerShape(50))
+                                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        tool.pillTag,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Glass.TextPrimary
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            // Editorial Categorized 2-Column Tool Sections
+            // Editorial Categorized Centered 2-Column Tool Sections
             PdfToolCategories.forEach { (categoryTitle, tools) ->
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionLabel(categoryTitle, Modifier.padding(horizontal = 4.dp))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionLabel(categoryTitle, Modifier.weight(1f))
+                        Box(
+                            Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
+                                .border(1.dp, diagonalGlassBorder(isDark = isDark), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("${tools.size}", style = Glass.MonoSmall, color = Glass.TextPrimary)
+                        }
+                    }
                     tools.chunked(2).forEach { pair ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             pair.forEach { tool ->
-                                val accent = tool.accentColor()
                                 GlassCard(
                                     modifier = Modifier.weight(1f),
                                     onClick = { onSelect(tool) },
-                                    contentPadding = PaddingValues(15.dp)
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp)
                                 ) {
-                                    EngravedIconBadge(
-                                        icon = tool.icon,
-                                        accent = accent,
-                                        size = 40.dp,
-                                        iconSize = 20.dp,
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    Text(
-                                        tool.title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = Glass.TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Spacer(Modifier.height(3.dp))
-                                    Text(
-                                        tool.subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Glass.TextSecondary,
-                                        maxLines = 2,
-                                        minLines = 2
-                                    )
+                                    Column(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        EngravedIconBadge(
+                                            icon = tool.icon,
+                                            size = 46.dp,
+                                            iconSize = 21.dp,
+                                            shape = CircleShape
+                                        )
+                                        Spacer(Modifier.height(11.dp))
+                                        Text(
+                                            tool.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = Glass.TextPrimary,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            tool.subtitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Glass.TextSecondary,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            minLines = 2
+                                        )
+                                    }
                                 }
                             }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -321,7 +361,7 @@ private fun PdfHubGrid(
                 .padding(horizontal = 16.dp)
                 .padding(top = 12.dp, bottom = 4.dp),
             trailing = {
-                StatusPill(label = "Offline", accent = Glass.Cyan)
+                StatusPill(label = "Offline", accent = Glass.Emerald)
             }
         )
     }

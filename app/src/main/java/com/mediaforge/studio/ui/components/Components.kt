@@ -71,8 +71,8 @@ fun StatusPill(
     modifier: Modifier = Modifier
 ) {
     val isDark = Glass.IsDark
-    val fill = if (isDark) accent.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.92f)
-    val border = accent.copy(alpha = if (isDark) 0.38f else 0.34f)
+    val fill = if (isDark) Color.White.copy(alpha = 0.085f) else Color.White.copy(alpha = 0.36f)
+    val border = diagonalGlassBorder(isDark = isDark)
     Row(
         modifier
             .clip(RoundedCornerShape(50))
@@ -83,27 +83,27 @@ fun StatusPill(
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(accent))
         Spacer(Modifier.width(6.dp))
-        Text(label, color = accent, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        Text(label, color = Glass.TextPrimary, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
 
 @Composable
 fun OfflineBadge(modifier: Modifier = Modifier, compact: Boolean = false) {
     val isDark = Glass.IsDark
-    val fill = if (isDark) Glass.Amber.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.92f)
+    val fill = if (isDark) Color.White.copy(alpha = 0.085f) else Color.White.copy(alpha = 0.36f)
     Row(
         modifier
             .clip(RoundedCornerShape(50))
             .background(fill)
-            .border(1.dp, Glass.Amber.copy(alpha = 0.38f), RoundedCornerShape(50))
+            .border(1.dp, diagonalGlassBorder(isDark = isDark), RoundedCornerShape(50))
             .padding(horizontal = 11.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Rounded.WifiOff, null, tint = Glass.Amber, modifier = Modifier.size(13.dp))
+        Icon(Icons.Rounded.WifiOff, null, tint = Glass.TextPrimary, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(6.dp))
         Text(
             if (compact) "Offline Mode" else "Offline Mode — Media & PDF Tools Ready",
-            color = Glass.Amber,
+            color = Glass.TextPrimary,
             style = MaterialTheme.typography.labelMedium
         )
     }

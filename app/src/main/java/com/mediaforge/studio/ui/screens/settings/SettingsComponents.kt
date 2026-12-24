@@ -83,8 +83,11 @@ import com.mediaforge.studio.ui.components.GlassIconButton
 import com.mediaforge.studio.ui.components.GlassSegmentedBar
 import com.mediaforge.studio.ui.components.GlassTextField
 import com.mediaforge.studio.ui.components.Hint
+import com.mediaforge.studio.ui.components.clearLiquidLensBrush
+import com.mediaforge.studio.ui.components.diagonalGlassBorder
 import com.mediaforge.studio.ui.components.plainGlassBorderColor
 import com.mediaforge.studio.ui.components.plainGlassSheetColor
+import com.mediaforge.studio.ui.components.topGlassSpecularHighlight
 import com.mediaforge.studio.ui.theme.Glass
 import com.mediaforge.studio.vm.ConnectionState
 
@@ -346,22 +349,23 @@ internal fun ThemePillSelector(
     val modes = ThemeMode.entries
     val selectedIndex = modes.indexOf(themeMode).coerceAtLeast(0)
     val isDark = Glass.IsDark
-    val trackShape = RoundedCornerShape(22.dp)
-    val pillShape = RoundedCornerShape(18.dp)
-    val borderColor = plainGlassBorderColor(isDark = isDark, strong = true)
+    val trackShape = RoundedCornerShape(24.dp)
+    val pillShape = RoundedCornerShape(20.dp)
+    val lensFill = clearLiquidLensBrush(isDark = isDark)
+    val lensBorder = diagonalGlassBorder(isDark = isDark, strong = true)
 
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
             .clip(trackShape)
             .background(Glass.CardFillSubtle)
-            .border(1.dp, Glass.Stroke, trackShape)
+            .border(1.dp, diagonalGlassBorder(isDark = isDark), trackShape)
             .padding(4.dp)
     ) {
         val tabWidth = maxWidth / modes.size
         val indicatorOffset by animateDpAsState(
             targetValue = tabWidth * selectedIndex,
-            animationSpec = spring(dampingRatio = 0.8f, stiffness = 360f),
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 400f),
             label = "themePillSlide"
         )
 
@@ -371,13 +375,10 @@ internal fun ThemePillSelector(
                     .offset(x = indicatorOffset)
                     .width(tabWidth)
                     .fillMaxHeight()
-                    .then(
-                        if (!isDark) Modifier.shadow(3.dp, pillShape, ambientColor = Color.Black.copy(alpha = 0.08f))
-                        else Modifier
-                    )
                     .clip(pillShape)
-                    .background(if (isDark) Color.White.copy(alpha = 0.16f) else Color.White)
-                    .border(1.dp, borderColor, pillShape)
+                    .background(lensFill)
+                    .topGlassSpecularHighlight(isDark = isDark, strong = true)
+                    .border(1.dp, lensBorder, pillShape)
             )
 
             Row(Modifier.fillMaxSize()) {
@@ -398,12 +399,12 @@ internal fun ThemePillSelector(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(icon, null, tint = if (selected) Glass.Cyan else Glass.TextSecondary, modifier = Modifier.size(16.dp))
+                        Icon(icon, null, tint = if (selected) Glass.TextPrimary else Glass.TextSecondary, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
                         Text(
                             mode.label,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = if (selected) Glass.TextPrimary else Glass.TextSecondary,
                             maxLines = 1
                         )

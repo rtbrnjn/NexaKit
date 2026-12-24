@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,6 +20,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -55,6 +57,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,6 +67,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -84,9 +89,11 @@ import com.mediaforge.studio.ui.components.LocalBackdropHazeState
 import com.mediaforge.studio.ui.components.LocalHazeState
 import com.mediaforge.studio.ui.components.LocalPagerGestureCoordinator
 import com.mediaforge.studio.ui.components.PagerGestureCoordinator
+import com.mediaforge.studio.ui.components.clearLiquidLensBrush
 import com.mediaforge.studio.ui.components.diagonalGlassBorder
 import com.mediaforge.studio.ui.components.liquidGlassChrome
 import com.mediaforge.studio.ui.components.supportsNativeLiquidGlassBlur
+import com.mediaforge.studio.ui.components.topGlassSpecularHighlight
 import com.mediaforge.studio.ui.screens.AiTool
 import com.mediaforge.studio.ui.screens.AppUpdateDialog
 import com.mediaforge.studio.ui.screens.GeminiAiScreen
@@ -271,12 +278,26 @@ private fun MediaForgeRoot(
         settingsVm.checkForUpdates(userInitiated = false)
     }
 
+    var lastHapticPage by remember { mutableIntStateOf(0) }
+
+    fun fireNavHaptic(targetPage: Int) {
+        if (targetPage != lastHapticPage) {
+            lastHapticPage = targetPage
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+
+    // Fire haptic instantaneously when crossing the midpoint of a screen swipe (zero settledPage lag).
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }
+        snapshotFlow {
+            (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                .roundToInt()
+                .coerceIn(0, TopTab.entries.lastIndex)
+        }
             .distinctUntilChanged()
             .drop(1)
-            .collect {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            .collect { crossedPage ->
+                fireNavHaptic(crossedPage)
             }
     }
 
@@ -287,11 +308,22 @@ private fun MediaForgeRoot(
     }
 
     fun navigateTo(tab: TopTab) {
+        // Instant 0ms haptic feedback on tap before scroll animation begins.
+        fireNavHaptic(tab.ordinal)
         scope.launch {
             pagerState.animateScrollToPage(
                 page = tab.ordinal,
-                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f)
             )
+        }
+    }
+
+    fun scrubToPage(pageIndex: Int) {
+        fireNavHaptic(pageIndex)
+        if (pagerState.currentPage != pageIndex) {
+            scope.launch {
+                pagerState.scrollToPage(pageIndex)
+            }
         }
     }
 
@@ -454,7 +486,8 @@ private fun MediaForgeRoot(
                 ) {
                     LiquidGlassBottomBar(
                         pagerState = pagerState,
-                        onSelect = ::navigateTo
+                        onSelect = ::navigateTo,
+                        onScrubPage = ::scrubToPage
                     )
                 }
             }
@@ -495,76 +528,104 @@ private fun MediaForgeRoot(
 private fun LiquidGlassBottomBar(
     pagerState: PagerState,
     onSelect: (TopTab) -> Unit,
+    onScrubPage: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tabs = TopTab.entries
     val isDark = Glass.IsDark
-    val pillShape = RoundedCornerShape(22.dp)
+    val dockShape = RoundedCornerShape(32.dp)
+    val pillShape = RoundedCornerShape(24.dp)
     val density = LocalDensity.current
-    val highlightedIndex by remember(pagerState) {
+
+    var isScrubbing by remember { mutableStateOf(false) }
+    var scrubProgress by remember { mutableFloatStateOf(0f) }
+
+    val scrubBloom by animateFloatAsState(
+        targetValue = if (isScrubbing) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 420f),
+        label = "dockScrubBloom"
+    )
+
+    val highlightedIndex by remember(pagerState, isScrubbing) {
         derivedStateOf {
-            (pagerState.currentPage + pagerState.currentPageOffsetFraction)
-                .roundToInt()
-                .coerceIn(0, tabs.lastIndex)
+            val raw = if (isScrubbing) {
+                scrubProgress
+            } else {
+                pagerState.currentPage + pagerState.currentPageOffsetFraction
+            }
+            raw.roundToInt().coerceIn(0, tabs.lastIndex)
         }
     }
 
-    val pillFill = remember(isDark) {
-        if (isDark) {
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.08f))
-            )
-        } else {
-            Brush.verticalGradient(
-                listOf(Color.White, Color.White.copy(alpha = 0.94f))
-            )
-        }
-    }
-    val pillBorder = remember(isDark) {
-        if (isDark) {
-            Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.12f))
-            )
-        } else {
-            Brush.linearGradient(
-                listOf(Color(0xFF0F172A).copy(alpha = 0.08f), Color(0xFF0F172A).copy(alpha = 0.12f))
-            )
-        }
-    }
+    val pillFill = clearLiquidLensBrush(isDark = isDark, boosted = isScrubbing)
+    val pillBorder = diagonalGlassBorder(isDark = isDark, strong = true)
 
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .liquidGlassChrome(
-                shape = RoundedCornerShape(28.dp),
+                shape = dockShape,
                 hazeState = LocalHazeState.current,
-                blurRadius = 14.dp,
-                shadowElevation = 14.dp,
                 strongBorder = true
             )
             .padding(6.dp)
     ) {
         val tabWidth = maxWidth / tabs.size
-        val tabWidthPx = with(density) { tabWidth.toPx() }
+        val tabWidthPx = with(density) { tabWidth.toPx() }.coerceAtLeast(1f)
         val liftPx = with(density) { 1.5.dp.toPx() }
 
-        Box(Modifier.fillMaxWidth().height(56.dp)) {
-            // Liquid Morphing Pill: glides 1:1 with HorizontalPager offset and stretches organically mid-flight (0 recompositions/frame)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .pointerInput(tabs.size, tabWidthPx) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { startOffset ->
+                            isScrubbing = true
+                            val p = ((startOffset.x - tabWidthPx * 0.5f) / tabWidthPx)
+                                .coerceIn(0f, tabs.lastIndex.toFloat())
+                            scrubProgress = p
+                            onScrubPage(p.roundToInt().coerceIn(0, tabs.lastIndex))
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            val p = ((change.position.x - tabWidthPx * 0.5f) / tabWidthPx)
+                                .coerceIn(0f, tabs.lastIndex.toFloat())
+                            scrubProgress = p
+                            onScrubPage(p.roundToInt().coerceIn(0, tabs.lastIndex))
+                        },
+                        onDragEnd = {
+                            val finalIdx = scrubProgress.roundToInt().coerceIn(0, tabs.lastIndex)
+                            isScrubbing = false
+                            onSelect(tabs[finalIdx])
+                        },
+                        onDragCancel = {
+                            isScrubbing = false
+                        }
+                    )
+                }
+        ) {
+            // Crystal Clear iPhone Liquid Lens Pill: bright transparent (NEVER blackened), blooms & slides 1:1 with finger scrub or pager swipe.
             Box(
                 Modifier
                     .graphicsLayer {
-                        val rawProgress = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
-                            .coerceIn(0f, tabs.lastIndex.toFloat())
+                        val rawProgress = if (isScrubbing) {
+                            scrubProgress
+                        } else {
+                            (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                                .coerceIn(0f, tabs.lastIndex.toFloat())
+                        }
                         val distFromRest = abs(rawProgress - rawProgress.roundToInt())
                         val morph = sin(distFromRest * Math.PI.toFloat())
                         translationX = tabWidthPx * rawProgress
-                        scaleX = 1f + 0.16f * morph
-                        scaleY = 1f - 0.08f * morph
+                        scaleX = 1f + 0.14f * morph + 0.05f * scrubBloom
+                        scaleY = 1f - 0.06f * morph + 0.08f * scrubBloom
                     }
                     .width(tabWidth)
                     .fillMaxHeight()
                     .clip(pillShape)
                     .background(pillFill)
+                    .topGlassSpecularHighlight(isDark = isDark, strong = true)
                     .border(1.dp, pillBorder, pillShape)
             )
 
@@ -579,13 +640,17 @@ private fun LiquidGlassBottomBar(
                             .clip(pillShape)
                             .clickable(interactionSource = interaction, indication = null) { onSelect(tab) }
                             .graphicsLayer {
-                                val rawProgress = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
-                                    .coerceIn(0f, tabs.lastIndex.toFloat())
+                                val rawProgress = if (isScrubbing) {
+                                    scrubProgress
+                                } else {
+                                    (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                                        .coerceIn(0f, tabs.lastIndex.toFloat())
+                                }
                                 val proximity = (1f - abs(rawProgress - index)).coerceIn(0f, 1f)
-                                val s = 0.92f + 0.12f * proximity
+                                val s = 0.93f + 0.11f * proximity
                                 scaleX = s
                                 scaleY = s
-                                alpha = 0.62f + 0.38f * proximity
+                                alpha = 0.68f + 0.32f * proximity
                                 translationY = -liftPx * proximity
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -594,14 +659,14 @@ private fun LiquidGlassBottomBar(
                         Icon(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
-                            tint = if (selected) Glass.Cyan else Glass.TextSecondary,
+                            tint = if (selected) Glass.TextPrimary else Glass.TextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = if (selected) Glass.TextPrimary else Glass.TextSecondary,
                             maxLines = 1
                         )

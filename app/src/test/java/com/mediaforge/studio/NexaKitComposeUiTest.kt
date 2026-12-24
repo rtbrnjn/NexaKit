@@ -74,11 +74,13 @@ class NexaKitMainNavigationUiTest {
         composeRule.onAllNodesWithText("Recent Creations")[0].performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Compression Settings").assertDoesNotExist()
 
-        // 2. Test HorizontalPager swipe left/right between tabs as well as categorized PDF Suite hub
+        // 2. Test HorizontalPager swipe left/right between tabs as well as centered categorized PDF Suite hub
         composeRule.onRoot().performTouchInput { swipeLeft() }
         composeRule.onNodeWithText("DocPix · PDF Suite").assertIsDisplayed()
         composeRule.onNodeWithText("Scan Document").assertIsDisplayed()
+        composeRule.onNodeWithText("Kamera").assertIsDisplayed()
         composeRule.onNodeWithText("Ekstrak Teks PDF").assertIsDisplayed()
+        composeRule.onNodeWithText("OCR Offline").assertIsDisplayed()
         composeRule.onNodeWithText("CONVERT").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ORGANIZE & OPTIMIZE").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ANNOTATE & SECURITY").performScrollTo().assertIsDisplayed()
@@ -121,11 +123,11 @@ class NexaKitMainNavigationUiTest {
         composeRule.onNodeWithContentDescription("AI Vault").performClick()
         composeRule.onNodeWithText("AI History Vault is empty").assertIsDisplayed()
 
-        // 4. Navigate to Settings, verify Storage Telemetry, About DocPix v1.5.0 + Adaptive Icon + Update Checker, API Key Guide & Feedback Sheet
+        // 4. Navigate to Settings, verify Storage Telemetry, About DocPix v1.6.0 + Adaptive Icon + Update Checker, API Key Guide & Feedback Sheet
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("DocPix · Settings").assertIsDisplayed()
         composeRule.onNodeWithText("STORAGE & TELEMETRY").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("DocPix v1.5.0 (Build 17)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("DocPix v1.6.0 (Build 18)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("DocPix app icon").assertIsDisplayed()
         composeRule.onNodeWithText("Cek Pembaruan").performScrollTo().assertIsDisplayed()
 

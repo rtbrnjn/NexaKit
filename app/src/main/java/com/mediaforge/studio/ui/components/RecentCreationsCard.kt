@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -42,8 +43,7 @@ import com.mediaforge.studio.core.SavedFile
 import com.mediaforge.studio.ui.theme.Glass
 
 /**
- * Compact Liquid Glass 2.0 card showing up to [maxItems] most recently processed files
- * with tabular monospaced telemetry and quick Open, Share, and Remove actions.
+ * Pure Colorless Zero-Blur Crystal Clear card showing up to [maxItems] recently processed files.
  */
 @Composable
 fun RecentCreationsCard(
@@ -67,7 +67,7 @@ fun RecentCreationsCard(
             Icon(
                 Icons.Rounded.History,
                 contentDescription = null,
-                tint = Glass.Cyan,
+                tint = Glass.TextPrimary,
                 modifier = Modifier.size(17.dp)
             )
             Spacer(Modifier.width(7.dp))
@@ -82,13 +82,13 @@ fun RecentCreationsCard(
                     Modifier
                         .clip(RoundedCornerShape(50))
                         .background(Glass.CardFillSubtle)
-                        .border(1.dp, Glass.Stroke, RoundedCornerShape(50))
+                        .border(1.dp, diagonalGlassBorder(), RoundedCornerShape(50))
                         .padding(horizontal = 9.dp, vertical = 3.dp)
                 ) {
                     Text(
                         "${recent.size} berkas",
                         style = Glass.MonoSmall,
-                        color = Glass.TextDim
+                        color = Glass.TextSecondary
                     )
                 }
             }
@@ -129,15 +129,15 @@ private fun RecentCreationRow(
     onShare: () -> Unit,
     onRemove: () -> Unit
 ) {
-    val rowShape = RoundedCornerShape(14.dp)
+    val rowShape = RoundedCornerShape(16.dp)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(rowShape)
             .background(Glass.CardFillSubtle)
-            .border(1.dp, Glass.Stroke, rowShape)
+            .border(1.dp, diagonalGlassBorder(), rowShape)
             .clickable(onClick = onOpen)
-            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (file.isImage) {
@@ -145,16 +145,10 @@ private fun RecentCreationRow(
                 uri = file.uri,
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .clip(CircleShape),
                 maxDim = 160
             )
         } else {
-            val badgeAccent = when {
-                file.isPdf -> Glass.Cyan
-                file.isZip -> Glass.Indigo
-                file.name.endsWith(".docx", ignoreCase = true) -> Glass.Indigo
-                else -> Glass.Emerald
-            }
             EngravedIconBadge(
                 icon = when {
                     file.isPdf -> Icons.Rounded.PictureAsPdf
@@ -162,10 +156,9 @@ private fun RecentCreationRow(
                     file.name.endsWith(".docx", ignoreCase = true) -> Icons.Rounded.Description
                     else -> Icons.Rounded.Image
                 },
-                accent = badgeAccent,
                 size = 40.dp,
                 iconSize = 19.dp,
-                shape = RoundedCornerShape(12.dp)
+                shape = CircleShape
             )
         }
 
@@ -192,19 +185,24 @@ private fun RecentCreationRow(
             icon = Icons.AutoMirrored.Rounded.OpenInNew,
             description = "Buka ${file.name}",
             onClick = onOpen,
-            tint = Glass.TextSecondary
+            tint = Glass.TextPrimary,
+            framed = true
         )
+        Spacer(Modifier.width(4.dp))
         GlassIconButton(
             icon = Icons.Rounded.Share,
             description = "Bagikan ${file.name}",
             onClick = onShare,
-            tint = Glass.Cyan
+            tint = Glass.TextPrimary,
+            framed = true
         )
+        Spacer(Modifier.width(4.dp))
         GlassIconButton(
             icon = Icons.Rounded.DeleteOutline,
             description = "Hapus ${file.name} dari riwayat",
             onClick = onRemove,
-            tint = Glass.TextDim
+            tint = Glass.TextSecondary,
+            framed = true
         )
     }
 }

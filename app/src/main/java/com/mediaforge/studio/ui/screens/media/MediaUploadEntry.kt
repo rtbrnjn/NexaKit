@@ -51,13 +51,14 @@ import com.mediaforge.studio.ui.components.Hint
 import com.mediaforge.studio.ui.components.RecentCreationsCard
 import com.mediaforge.studio.ui.components.SectionLabel
 import com.mediaforge.studio.ui.components.UriImage
+import com.mediaforge.studio.ui.components.clearGlassScrollMask
+import com.mediaforge.studio.ui.components.diagonalGlassBorder
 import com.mediaforge.studio.ui.components.horizontalCarouselScroll
 import com.mediaforge.studio.ui.screens.MediaTool
 import com.mediaforge.studio.ui.theme.Glass
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 
-/** Editorial Precision Liquid Glass 2.0 upload hero shown before the user picks photo(s). */
+/** Zero-Blur Pure Colorless Crystal Clear upload hero shown before the user picks photo(s). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MediaUploadWelcome(
@@ -71,7 +72,7 @@ internal fun MediaUploadWelcome(
     Column(
         Modifier
             .fillMaxSize()
-            .let { if (hazeState != null) it.hazeSource(hazeState, zIndex = 1f) else it }
+            .clearGlassScrollMask(topFade = 24.dp, bottomFade = 36.dp)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(top = topPadding + 12.dp, bottom = 120.dp),
@@ -80,7 +81,7 @@ internal fun MediaUploadWelcome(
     ) {
         GlassCard(
             Modifier.fillMaxWidth(),
-            accent = Glass.Cyan,
+            accent = Glass.TextPrimary,
             onClick = onPickPhotos,
             contentPadding = PaddingValues(horizontal = 22.dp, vertical = 28.dp)
         ) {
@@ -90,9 +91,8 @@ internal fun MediaUploadWelcome(
             ) {
                 EngravedIconBadge(
                     icon = Icons.Rounded.AddPhotoAlternate,
-                    accent = Glass.Cyan,
                     size = 60.dp,
-                    iconSize = 29.dp,
+                    iconSize = 28.dp,
                     shape = CircleShape
                 )
                 Spacer(Modifier.height(16.dp))
@@ -123,9 +123,9 @@ internal fun MediaUploadWelcome(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    CapabilityPill(Icons.Rounded.OfflineBolt, "100% Offline", Glass.Emerald)
-                    CapabilityPill(Icons.Rounded.VerifiedUser, "EXIF Safe", Glass.Cyan)
-                    CapabilityPill(Icons.Rounded.FolderZip, "Batch ZIP", Glass.Indigo)
+                    CapabilityPill(Icons.Rounded.OfflineBolt, "100% Offline")
+                    CapabilityPill(Icons.Rounded.VerifiedUser, "EXIF Safe")
+                    CapabilityPill(Icons.Rounded.FolderZip, "Batch ZIP")
                 }
             }
         }
@@ -134,7 +134,6 @@ internal fun MediaUploadWelcome(
             title = "Scan Dokumen (Kamera)",
             subtitle = "Auto-crop presisi & koreksi perspektif ke PDF atau JPG",
             icon = Icons.Rounded.DocumentScanner,
-            accent = Glass.Cyan,
             onClick = onScanDocument
         )
 
@@ -146,18 +145,19 @@ internal fun MediaUploadWelcome(
 }
 
 @Composable
-private fun CapabilityPill(icon: ImageVector, label: String, accent: Color) {
+private fun CapabilityPill(icon: ImageVector, label: String) {
+    val isDark = Glass.IsDark
     Row(
         Modifier
             .clip(RoundedCornerShape(50))
-            .background(Glass.CardFillSubtle)
-            .border(1.dp, Glass.Stroke, RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
+            .border(1.dp, diagonalGlassBorder(isDark = isDark), RoundedCornerShape(50))
+            .padding(horizontal = 11.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+        Icon(icon, contentDescription = null, tint = Glass.TextPrimary, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Glass.TextSecondary)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Glass.TextPrimary)
     }
 }
 
@@ -176,13 +176,13 @@ internal fun MediaActionChooser(
     Column(
         Modifier
             .fillMaxSize()
-            .let { if (hazeState != null) it.hazeSource(hazeState, zIndex = 1f) else it }
+            .clearGlassScrollMask(topFade = 24.dp, bottomFade = 36.dp)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(top = topPadding, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        GlassCard(Modifier.fillMaxWidth(), accent = Glass.Emerald, contentPadding = PaddingValues(14.dp)) {
+        GlassCard(Modifier.fillMaxWidth(), accent = Glass.TextPrimary, contentPadding = PaddingValues(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("${uris.size} Foto Siap Diproses", style = MaterialTheme.typography.titleMedium, color = Glass.TextPrimary)
@@ -229,7 +229,6 @@ internal fun MediaActionChooser(
             title = "Compress & Bersihkan EXIF",
             subtitle = "Perkecil ukuran JPG/WEBP (${uris.size} foto) dan hapus tag lokasi GPS",
             icon = Icons.Rounded.Compress,
-            accent = Glass.Emerald,
             onClick = { onSelectTool(MediaTool.COMPRESS) }
         )
 
@@ -237,7 +236,6 @@ internal fun MediaActionChooser(
             title = "Minimalist Product Mockup",
             subtitle = "Bingkai perangkat modern rasio 1:1, 4:5, 9:16, atau 16:9",
             icon = Icons.Rounded.FilterFrames,
-            accent = Glass.Cyan,
             onClick = { onSelectTool(MediaTool.MOCKUP) }
         )
 
@@ -249,7 +247,6 @@ internal fun MediaActionChooser(
                 "Butuh 2–4 foto · tambah foto di dalam editor Kolase"
             },
             icon = Icons.Rounded.AutoAwesomeMosaic,
-            accent = Glass.Indigo,
             onClick = { onSelectTool(MediaTool.COLLAGE) }
         )
 
@@ -265,7 +262,6 @@ private fun MediaActionRowCard(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    accent: Color,
     onClick: () -> Unit
 ) {
     GlassCard(
@@ -276,10 +272,9 @@ private fun MediaActionRowCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             EngravedIconBadge(
                 icon = icon,
-                accent = accent,
                 size = 44.dp,
                 iconSize = 22.dp,
-                shape = RoundedCornerShape(14.dp)
+                shape = CircleShape
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {

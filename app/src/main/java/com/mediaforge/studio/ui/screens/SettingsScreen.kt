@@ -86,6 +86,8 @@ import com.mediaforge.studio.ui.components.OfflineBadge
 import com.mediaforge.studio.ui.components.OnlineBadge
 import com.mediaforge.studio.ui.components.SectionLabel
 import com.mediaforge.studio.ui.components.UriImage
+import com.mediaforge.studio.ui.components.clearGlassScrollMask
+import com.mediaforge.studio.ui.components.diagonalGlassBorder
 import com.mediaforge.studio.ui.screens.settings.ApiKeyTutorialSheet
 import com.mediaforge.studio.ui.screens.settings.ApiKeyVaultSection
 import com.mediaforge.studio.ui.screens.settings.FeedbackReportSheet
@@ -151,34 +153,34 @@ fun SettingsScreen(vm: SettingsViewModel) {
         Column(
             Modifier
                 .fillMaxSize()
-                .let { if (chromeHaze != null) it.hazeSource(chromeHaze, zIndex = 1f) else it }
+                .clearGlassScrollMask(topFade = 24.dp, bottomFade = 36.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(top = topPadding, bottom = 128.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ------------------------------------------------------------------ 1. Appearance (Liquid Glass 2.0)
+            // ------------------------------------------------------------------ 1. Appearance (Zero-Blur Clear Glass)
             GlassCard(Modifier.fillMaxWidth()) {
                 SectionLabel("Appearance")
                 Spacer(Modifier.height(10.dp))
                 ThemePillSelector(themeMode = themeMode, onSelect = vm::setThemeMode)
                 Spacer(Modifier.height(8.dp))
-                Hint("Liquid Glass 2.0 beradaptasi antara Obsidian Aurora (Dark) & Daylight Glass Atelier (Light).")
+                Hint("Zero-Blur Clear Liquid Glass — warna hanya di latar aurora, seluruh panel kaca jernih.")
             }
 
-            // ------------------------------------------------------------------ 2. Storage & Telemetry (Stitch Executive Card)
+            // ------------------------------------------------------------------ 2. Storage & Telemetry (Pure Colorless Glass)
             GlassCard(Modifier.fillMaxWidth()) {
                 SectionLabel("Storage & Telemetry")
                 Spacer(Modifier.height(10.dp))
 
-                val emeraldTileBrush = remember(isDark) {
+                val clearStatBrush = remember(isDark) {
                     if (isDark) {
-                        Brush.linearGradient(
-                            listOf(Color(0xFF34D399).copy(alpha = 0.14f), Color(0xFF34D399).copy(alpha = 0.05f))
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.025f))
                         )
                     } else {
-                        Brush.linearGradient(
-                            listOf(Color(0xFF047857).copy(alpha = 0.10f), Color(0xFF047857).copy(alpha = 0.04f))
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.12f))
                         )
                     }
                 }
@@ -186,22 +188,21 @@ fun SettingsScreen(vm: SettingsViewModel) {
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(emeraldTileBrush)
-                        .border(1.dp, Glass.Emerald.copy(alpha = if (isDark) 0.30f else 0.24f), RoundedCornerShape(16.dp))
+                        .background(clearStatBrush)
+                        .border(1.dp, diagonalGlassBorder(isDark = isDark), RoundedCornerShape(16.dp))
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Total Storage Saved", style = MaterialTheme.typography.labelMedium, color = Glass.Emerald)
+                        Text("Total Storage Saved", style = MaterialTheme.typography.labelMedium, color = Glass.TextSecondary)
                         Spacer(Modifier.height(2.dp))
                         Text(FileUtils.formatBytes(totalSaved), style = Glass.MonoLarge, color = Glass.TextPrimary)
                     }
                     EngravedIconBadge(
                         icon = Icons.Rounded.Savings,
-                        accent = Glass.Emerald,
                         size = 44.dp,
                         iconSize = 22.dp,
-                        shape = RoundedCornerShape(14.dp)
+                        shape = androidx.compose.foundation.shape.CircleShape
                     )
                 }
 
@@ -466,14 +467,14 @@ fun SettingsScreen(vm: SettingsViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val iconShape = RoundedCornerShape(16.dp)
-                    val iconBg = if (Glass.IsDark) Color(0xFF0E1116) else Color(0xFF0F172A)
-                    val iconFg = if (Glass.IsDark) Color(0xFFE2E8F0) else Color.White
+                    val iconBg = if (Glass.IsDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.36f)
+                    val iconFg = Glass.TextPrimary
                     Box(
                         Modifier
                             .size(54.dp)
                             .clip(iconShape)
                             .background(iconBg)
-                            .border(1.dp, Glass.Stroke, iconShape),
+                            .border(1.dp, diagonalGlassBorder(isDark = Glass.IsDark, strong = true), iconShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -506,7 +507,7 @@ fun SettingsScreen(vm: SettingsViewModel) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Hint("Liquid Glass 2.0 (Stitch Canvas) · Adaptive & Material You Themed Icon · Hilt DI · ML Kit Document Scanner · Dual-Engine Groq LPU + Gemini 3.8 SSE · Offline Media & 14-Tool PDF Suite.")
+                Hint("Zero-Blur Crystal Clear Liquid Glass · iPhone Scrubbable Navbar · Adaptive & Material You Themed Icon · Hilt DI · ML Kit Document Scanner · Dual-Engine Groq LPU + Gemini 3.8 SSE · Offline Media & 14-Tool PDF Suite.")
                 Spacer(Modifier.height(12.dp))
                 Row(
                     Modifier.fillMaxWidth(),

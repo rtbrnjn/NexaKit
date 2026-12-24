@@ -2,24 +2,36 @@
 
 **DocPix** *(formerly NexaKit / MediaForge Studio)* is an all-in-one Android document scanner, media lab & PDF utility suite built with **Kotlin**, **Jetpack Compose (Material 3)**, **Haze Frosted Glass**, **ML Kit Document Scanner & OCR**, **Room Database**, **PDFBox-Android**, and **Groq / Google Gemini Streaming REST API**.
 
-Designed around **Liquid Glass 2.0 (Editorial Precision)** (`#0B111E` Obsidian Aurora Dark / `#F3F7FC` Daylight Glass Atelier Light) engineered with **Google Stitch Canvas** (`DESIGN.md`), featuring diagonal specular glass rims, engraved accent squircle badges, tabular monospaced telemetry, and seamless **Dark Mode**, **Light Mode**, and **System Default** theming.
+Designed around **Zero-Blur Crystal Clear Liquid Glass (iOS 26 Style)** (`#070B14` Vivid Aurora Dark / `#EAF2FB` Daylight Pastel Light) crafted with **Google Stitch Canvas** (`DESIGN.md`): color lives exclusively in the ambient aurora background while every floating header, card, button, centered PDF icon orb, and scrubbable bottom navbar is pure colorless `0px`-blur clear glass with crisp specular highlights.
 
 ---
 
-## Download & Install APK (`v1.5.0`)
+## Download & Install APK (`v1.6.0`)
 
-- **Direct Download (`v1.5.0`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.5.0/DocPix.apk)
+- **Direct Download (`v1.6.0`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.0/DocPix.apk)
 - **All Releases:** [GitHub Releases](https://github.com/rtbrnjn/NexaKit/releases)
 - **Design System (`DESIGN.md` & Stitch Canvas):** [DocPix UI Upgrade on Stitch Canvas](https://stitch.google.com/projects/16712739461915724172)
 
 ### Panduan Instalasi Cepat
 1. Unduh `DocPix.apk` dari halaman Releases di atas (atau cukup tekan **"Update Sekarang"** langsung dari dalam aplikasi DocPix v1.4.8+ untuk unduh & instalasi otomatis!).
 2. Buka file APK di perangkat Android Anda (Android 8.0 / API 26+). Jika diminta, izinkan *Install from unknown sources*.
-3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.4.9** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
+3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.5.0** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
 
 ---
 
-## What's New in v1.5.0 ("Liquid Glass 2.0: Editorial Precision via Stitch Canvas")
+## What's New in v1.6.0 ("Zero-Blur Crystal Clear Liquid Glass, Centered PDF Suite & iPhone Scrubbable Navbar")
+- **Zero-Blur Pure Colorless Crystal Clear Liquid Glass (`0dp` Blur — 120fps Locked):**
+  - Menghapus seluruh efek blur/frosted (`0dp`) dan seluruh fill warna/gelap buram pada header (`DocPix · Media Lab`, `DocPix · PDF Suite`, `DocPix · AI Studio`, `DocPix · Settings`), kartu, tombol, pil, gelembung chat, medali ikon, dan floating bottom navbar.
+  - **Hanya background aurora yang berwarna** (Dark Mode: Cyan/Cobalt/Violet/Emerald + grid titik mikro; Light Mode: Sky/Mint/Lavender), sehingga seluruh permukaan kaca bening tak berwarna membiaskan latar secara jernih dengan kilau tepi specular putih yang tajam.
+  - Dilengkapi *soft edge alpha fade* tipis pada container scroll agar kartu yang ter-scroll tidak bertabrakan teks dengan header & bottom dock bening.
+- **iPhone iOS 26 Scrubbable Bottom Navbar + Haptic Instan Tanpa Jeda:**
+  - **Pil Tab Aktif Bening Bercahaya (Tidak Menghitam):** Tab aktif pada bottom navbar & AI Studio segmented bar berupa lensa kaca bening terang (`clearLiquidLensBrush`) yang tetap tembus warna background.
+  - **Bisa Digeser Langsung (Drag/Scrub):** Geser jari kiri–kanan langsung di atas bottom navbar seperti iPhone untuk meluncurkan lensa kaca yang membesar tipis (*lens bloom*) dan memindahkan halaman secara real-time.
+  - **Haptic Instan (0ms Delay):** Memperbaiki jeda haptic `settledPage` (~300ms) — kini getaran haptic muncul seketika saat tab diketuk maupun tepat saat geseran jari melintasi batas tab berikutnya.
+- **PDF Suite 14 Menu Berikon Terpusat (*Centered*):**
+  - 2 kartu unggulan spotlight atas (**Scan Document** + pil `Kamera`, **Ekstrak Teks PDF** + pil `OCR Offline`) serta seluruh 12 alat PDF di bawah kategori **CONVERT**, **ORGANIZE & OPTIMIZE**, dan **ANNOTATE & SECURITY** kini menggunakan medali bola kaca bening terpusat di tengah dengan judul dan deskripsi simetris.
+
+## Highlights in v1.5.0 ("Liquid Glass 2.0: Editorial Precision via Stitch Canvas")
 - **Stitch Canvas Design System (`DESIGN.md`) & Token Upgrade (WCAG AA Verified):**
   - **Obsidian Aurora Studio (Dark Mode)** `#0B111E` dan **Daylight Glass Atelier (Light Mode)** `#F3F7FC` dengan permukaan kaca bening (`0.068f -> 0.022f` Dark / `0.78f -> 0.48f` Light), border specular diagonal dengan hairline slate pada Light Mode, serta aksen radial glaze pada kartu unggulan.
   - **Editorial Typography & Tabular Telemetry:** Skala tipografi lebih tegas (eyebrow minimum `12sp` uppercase tracking lebar) dipadu angka monospace tabular (`tnum`) untuk ukuran file, penghematan ruang penyimpanan, jumlah halaman, dan stempel waktu.

@@ -39,80 +39,104 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mediaforge.studio.ui.theme.Glass
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 
 /**
- * Native GPU RenderEffect frosted glass blur is available on Android 12+ (API 31+).
- * Earlier Android versions (API 26–30) automatically fall back to a lightweight translucent
- * monochrome surface without expensive CPU blur passes.
+ * Retained for API/test compatibility; Zero-Blur Crystal Clear Liquid Glass intentionally uses
+ * 0dp blur across all Android versions so every floating surface stays optically crystal clear
+ * at 120fps with zero GPU blur overhead.
  */
 fun supportsNativeLiquidGlassBlur(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
     sdkInt >= Build.VERSION_CODES.S
 
-/** Primary Haze state carrying ambient backdrop + scrolling content for floating navigation chrome only (API 31+). */
+/** Retained for compatibility across screens (Zero-Blur Crystal Clear Glass applies no Haze blur pass). */
 val LocalHazeState = compositionLocalOf<HazeState?> { null }
 
-/** Retained for compatibility; static content cards intentionally avoid backdrop blur overdraw. */
+/** Retained for compatibility. */
 val LocalBackdropHazeState = compositionLocalOf<HazeState?> { null }
 
+/** Clean translucent sheet background for dialogs & modal sheets (no blur, readable over any content). */
 @Composable
 fun plainGlassSheetColor(isDark: Boolean = Glass.IsDark): Color =
-    if (isDark) Color(0xE011192B) else Color(0xECF4F8FD)
+    if (isDark) Color(0xE80C1220) else Color(0xF0F2F7FD)
 
 @Composable
 fun plainGlassBorderColor(isDark: Boolean = Glass.IsDark, strong: Boolean = false): Color =
-    if (isDark) Color.White.copy(alpha = if (strong) 0.34f else 0.22f)
-    else Color(0xFF0F172A).copy(alpha = if (strong) 0.14f else 0.10f)
+    if (isDark) Color.White.copy(alpha = if (strong) 0.56f else 0.30f)
+    else Color.White.copy(alpha = if (strong) 0.98f else 0.86f)
 
 /**
- * Liquid Glass 2.0 Clear Translucent vertical sheen fill:
- * Dark Mode: `0.068f` white top -> `0.022f` white bottom over Obsidian Aurora canvas.
- * Light Mode: `0.78f` white top -> `0.48f` white bottom floating over Daylight Glass Atelier.
+ * Zero-Blur Pure Colorless Crystal Clear vertical glass sheen:
+ * Dark Mode: `0.065f -> 0.012f` neutral white refraction (ZERO colored fills, ZERO blur).
+ * Light Mode: `0.32f -> 0.09f` crystal water-glass refraction (ZERO milky fog, ZERO blur).
  */
 @Composable
 fun clearGlassFillBrush(isDark: Boolean = Glass.IsDark): Brush = remember(isDark) {
     if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.068f),
-                Color.White.copy(alpha = 0.022f)
+                Color.White.copy(alpha = 0.065f),
+                Color.White.copy(alpha = 0.012f)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.78f),
-                Color.White.copy(alpha = 0.48f)
+                Color.White.copy(alpha = 0.32f),
+                Color.White.copy(alpha = 0.09f)
             )
         )
     }
 }
 
 /**
- * Diagonal Specular Rim Highlight (`1.dp` border):
- * Dark Mode: crisp white top-left highlight (`0.34f`) fading to subtle `0.07f` bottom-right.
- * Light Mode: luminous pure-white top-left highlight (`0.96f`) blending into crisp slate hairline (`0.12f`) bottom-right.
+ * Bright, transparent iPhone iOS 26 Clear Liquid Glass active lens fill (NEVER darkened or black!).
+ */
+@Composable
+fun clearLiquidLensBrush(isDark: Boolean = Glass.IsDark, boosted: Boolean = false): Brush =
+    remember(isDark, boosted) {
+        val boost = if (boosted) 1.24f else 1f
+        if (isDark) {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.White.copy(alpha = (0.22f * boost).coerceAtMost(0.36f)),
+                    0.52f to Color.White.copy(alpha = (0.05f * boost).coerceAtMost(0.14f)),
+                    1.00f to Color.White.copy(alpha = (0.10f * boost).coerceAtMost(0.20f))
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.White.copy(alpha = (0.68f * boost).coerceAtMost(0.88f)),
+                    0.56f to Color.White.copy(alpha = (0.24f * boost).coerceAtMost(0.42f)),
+                    1.00f to Color.White.copy(alpha = (0.44f * boost).coerceAtMost(0.62f))
+                )
+            )
+        }
+    }
+
+/**
+ * Crisp diagonal specular glass rim (`1.dp` border):
+ * Pure colorless white refraction catching light from top-left to bottom-right.
  */
 @Composable
 fun diagonalGlassBorder(isDark: Boolean = Glass.IsDark, strong: Boolean = false): Brush =
@@ -120,23 +144,88 @@ fun diagonalGlassBorder(isDark: Boolean = Glass.IsDark, strong: Boolean = false)
         if (isDark) {
             Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = if (strong) 0.40f else 0.32f),
-                    Color.White.copy(alpha = if (strong) 0.18f else 0.14f),
-                    Color.White.copy(alpha = 0.06f)
+                    Color.White.copy(alpha = if (strong) 0.62f else 0.38f),
+                    Color.White.copy(alpha = if (strong) 0.28f else 0.18f),
+                    Color.White.copy(alpha = if (strong) 0.18f else 0.10f)
                 )
             )
         } else {
             Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = if (strong) 0.98f else 0.94f),
-                    Color(0xFF0F172A).copy(alpha = if (strong) 0.12f else 0.09f),
-                    Color(0xFF0F172A).copy(alpha = if (strong) 0.16f else 0.11f)
+                    Color.White.copy(alpha = if (strong) 1.0f else 0.94f),
+                    Color.White.copy(alpha = if (strong) 0.78f else 0.68f),
+                    Color(0xFF0F172A).copy(alpha = if (strong) 0.12f else 0.08f)
                 )
             )
         }
     }
 
-// ------------------------------------------------------------------ Obsidian Aurora & Daylight Glass Atelier Backdrop
+/** Draws a razor-crisp horizontal specular highlight along the top edge of a clear glass pane. */
+fun Modifier.topGlassSpecularHighlight(isDark: Boolean, strong: Boolean = false): Modifier =
+    this.drawWithCache {
+        val alpha = when {
+            isDark && strong -> 0.56f
+            isDark -> 0.34f
+            strong -> 0.98f
+            else -> 0.85f
+        }
+        val highlight = Brush.horizontalGradient(
+            colorStops = arrayOf(
+                0.00f to Color.Transparent,
+                0.14f to Color.White.copy(alpha = alpha),
+                0.50f to Color.White.copy(alpha = (alpha * 1.15f).coerceAtMost(1f)),
+                0.86f to Color.White.copy(alpha = alpha),
+                1.00f to Color.Transparent
+            )
+        )
+        val strokeH = 1.3.dp.toPx().coerceAtLeast(1.5f)
+        onDrawWithContent {
+            drawContent()
+            drawRect(
+                brush = highlight,
+                topLeft = Offset(0f, 0.5f),
+                size = Size(size.width, strokeH)
+            )
+        }
+    }
+
+/**
+ * Subtle zero-blur vertical alpha fade at the extreme top and bottom viewport edges so scrolled
+ * content glides cleanly beneath the 0px-blur clear floating header & bottom dock without visual clutter.
+ */
+fun Modifier.clearGlassScrollMask(
+    topFade: Dp = 0.dp,
+    bottomFade: Dp = 28.dp
+): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val h = size.height.coerceAtLeast(1f)
+        val topFrac = (topFade.toPx() / h).coerceIn(0f, 0.25f)
+        val botFrac = (bottomFade.toPx() / h).coerceIn(0f, 0.25f)
+        if (topFrac > 0f || botFrac > 0f) {
+            val stops = buildList {
+                if (topFrac > 0f) {
+                    add(0f to Color.Transparent)
+                    add(topFrac to Color.Black)
+                } else {
+                    add(0f to Color.Black)
+                }
+                if (botFrac > 0f) {
+                    add((1f - botFrac).coerceAtLeast(topFrac) to Color.Black)
+                    add(1f to Color.Transparent)
+                } else {
+                    add(1f to Color.Black)
+                }
+            }.toTypedArray()
+            drawRect(
+                brush = Brush.verticalGradient(colorStops = stops),
+                blendMode = BlendMode.DstIn
+            )
+        }
+    }
+
+// ------------------------------------------------------------------ Vivid Multi-Point Aurora Backdrop (ONLY Element Carrying Color)
 
 @Composable
 fun LiquidGlassBackdrop(
@@ -146,26 +235,23 @@ fun LiquidGlassBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val isDark = Glass.IsDark
-    val activeChromeHaze = if (supportsNativeLiquidGlassBlur()) chromeHaze else null
 
-    val baseTop = if (isDark) Color(0xFF0E1629) else Color(0xFFF8FBFF)
-    val baseMid = if (isDark) Color(0xFF0B111E) else Color(0xFFF3F7FC)
-    val baseBot = if (isDark) Color(0xFF090E18) else Color(0xFFEBF1F8)
+    val baseTop = if (isDark) Color(0xFF070B14) else Color(0xFFEAF2FB)
+    val baseMid = if (isDark) Color(0xFF070B14) else Color(0xFFEAF2FB)
+    val baseBot = if (isDark) Color(0xFF050810) else Color(0xFFE4EEF9)
 
-    // Restrained Stitch Liquid Glass 2.0 ambient blooms anchored in corners & lower center.
-    val orbPrimary = if (isDark) Color(0xFF06B6D4).copy(alpha = 0.22f) else Color(0xFF60A5FA).copy(alpha = 0.30f)
-    val orbSecondary = if (isDark) Color(0xFF2563EB).copy(alpha = 0.24f) else Color(0xFF34D399).copy(alpha = 0.22f)
-    val orbTertiary = if (isDark) Color(0xFF6366F1).copy(alpha = 0.18f) else Color(0xFFA78BFA).copy(alpha = 0.24f)
-    val beamPrimary = if (isDark) Color.White.copy(alpha = 0.045f) else Color.White.copy(alpha = 0.42f)
-    val beamTint = if (isDark) Color(0xFF38BDF8).copy(alpha = 0.04f) else Color(0xFF93C5FD).copy(alpha = 0.12f)
-    val dotColor = if (isDark) Color.White.copy(alpha = 0.055f) else Color(0xFF0F172A).copy(alpha = 0.055f)
+    // Color lives EXCLUSIVELY in this vivid static aurora canvas so every colorless 0px-blur glass layer refracts it.
+    val orb1 = if (isDark) Color(0xFF06B6D4).copy(alpha = 0.30f) else Color(0xFF38BDF8).copy(alpha = 0.36f)
+    val orb2 = if (isDark) Color(0xFF2563EB).copy(alpha = 0.36f) else Color(0xFF34D399).copy(alpha = 0.30f)
+    val orb3 = if (isDark) Color(0xFF7C3AED).copy(alpha = 0.28f) else Color(0xFFA78BFA).copy(alpha = 0.32f)
+    val orb4 = if (isDark) Color(0xFF10B981).copy(alpha = 0.22f) else Color(0xFF38BDF8).copy(alpha = 0.30f)
+    val orb5 = if (isDark) Color(0xFF2563EB).copy(alpha = 0.26f) else Color(0xFF818CF8).copy(alpha = 0.28f)
+    val dotColor = if (isDark) Color.White.copy(alpha = 0.075f) else Color(0xFF0F172A).copy(alpha = 0.075f)
 
-    // Static GPU-cached architectural canvas (zero per-frame invalidation, 60/120fps locked).
     Box(modifier.fillMaxSize()) {
         Box(
             Modifier
                 .fillMaxSize()
-                .let { if (activeChromeHaze != null) it.hazeSource(activeChromeHaze, zIndex = 0f) else it }
                 .drawWithCache {
                     val w = size.width
                     val h = size.height
@@ -176,42 +262,25 @@ fun LiquidGlassBackdrop(
                         endY = h
                     )
 
-                    val centerPrimary = Offset(w * 0.12f, h * 0.09f)
-                    val radiusPrimary = (w * 0.88f).coerceAtLeast(1f)
-                    val brushPrimary = Brush.radialGradient(
-                        colors = listOf(orbPrimary, orbPrimary.copy(alpha = orbPrimary.alpha * 0.34f), Color.Transparent),
-                        center = centerPrimary,
-                        radius = radiusPrimary
-                    )
+                    val c1 = Offset(w * 0.14f, h * 0.07f)
+                    val r1 = (w * 0.88f).coerceAtLeast(1f)
+                    val b1 = Brush.radialGradient(listOf(orb1, orb1.copy(alpha = orb1.alpha * 0.32f), Color.Transparent), c1, r1)
 
-                    val centerSecondary = Offset(w * 0.88f, h * 0.22f)
-                    val radiusSecondary = (w * 0.86f).coerceAtLeast(1f)
-                    val brushSecondary = Brush.radialGradient(
-                        colors = listOf(orbSecondary, orbSecondary.copy(alpha = orbSecondary.alpha * 0.30f), Color.Transparent),
-                        center = centerSecondary,
-                        radius = radiusSecondary
-                    )
+                    val c2 = Offset(w * 0.86f, h * 0.14f)
+                    val r2 = (w * 0.90f).coerceAtLeast(1f)
+                    val b2 = Brush.radialGradient(listOf(orb2, orb2.copy(alpha = orb2.alpha * 0.32f), Color.Transparent), c2, r2)
 
-                    val centerTertiary = Offset(w * 0.48f, h * 0.86f)
-                    val radiusTertiary = (w * 0.94f).coerceAtLeast(1f)
-                    val brushTertiary = Brush.radialGradient(
-                        colors = listOf(orbTertiary, orbTertiary.copy(alpha = orbTertiary.alpha * 0.28f), Color.Transparent),
-                        center = centerTertiary,
-                        radius = radiusTertiary
-                    )
+                    val c3 = Offset(w * 0.56f, h * 0.48f)
+                    val r3 = (w * 0.96f).coerceAtLeast(1f)
+                    val b3 = Brush.radialGradient(listOf(orb3, orb3.copy(alpha = orb3.alpha * 0.30f), Color.Transparent), c3, r3)
 
-                    val diagonalBeam = Brush.linearGradient(
-                        colorStops = arrayOf(
-                            0.00f to Color.Transparent,
-                            0.36f to Color.Transparent,
-                            0.48f to beamPrimary,
-                            0.55f to beamTint,
-                            0.67f to Color.Transparent,
-                            1.00f to Color.Transparent
-                        ),
-                        start = Offset(0f, h * 0.08f),
-                        end = Offset(w, h * 0.72f)
-                    )
+                    val c4 = Offset(w * 0.18f, h * 0.82f)
+                    val r4 = (w * 0.86f).coerceAtLeast(1f)
+                    val b4 = Brush.radialGradient(listOf(orb4, orb4.copy(alpha = orb4.alpha * 0.28f), Color.Transparent), c4, r4)
+
+                    val c5 = Offset(w * 0.84f, h * 0.88f)
+                    val r5 = (w * 0.88f).coerceAtLeast(1f)
+                    val b5 = Brush.radialGradient(listOf(orb5, orb5.copy(alpha = orb5.alpha * 0.28f), Color.Transparent), c5, r5)
 
                     val spacingPx = 22.dp.toPx().coerceAtLeast(12f)
                     val dotSizePx = 1.4.dp.toPx().coerceAtLeast(1.5f)
@@ -230,10 +299,11 @@ fun LiquidGlassBackdrop(
 
                     onDrawBehind {
                         drawRect(brush = baseWash)
-                        drawCircle(brush = brushPrimary, center = centerPrimary, radius = radiusPrimary)
-                        drawCircle(brush = brushSecondary, center = centerSecondary, radius = radiusSecondary)
-                        drawCircle(brush = brushTertiary, center = centerTertiary, radius = radiusTertiary)
-                        drawRect(brush = diagonalBeam)
+                        drawCircle(brush = b1, center = c1, radius = r1)
+                        drawCircle(brush = b2, center = c2, radius = r2)
+                        drawCircle(brush = b3, center = c3, radius = r3)
+                        drawCircle(brush = b4, center = c4, radius = r4)
+                        drawCircle(brush = b5, center = c5, radius = r5)
                         if (points.isNotEmpty()) {
                             drawPoints(
                                 points = points,
@@ -254,74 +324,43 @@ fun LiquidGlassBackdrop(
 fun LiquidBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) =
     LiquidGlassBackdrop(modifier = modifier, content = content)
 
-// ------------------------------------------------------------------ Liquid Glass 2.0 Chrome & Docks
+// ------------------------------------------------------------------ Zero-Blur Crystal Clear Floating Chrome & Docks
 
 /**
- * Applies clear frosted Liquid Glass 2.0 chrome to floating navigation bars & dialogs:
- * - Light `14.dp`–`18.dp` GPU RenderEffect Haze blur on Android 12+ (API 31+) with editorial slate/white tint
- * - Diagonal specular rim highlight
- * - Lightweight non-blur translucent fallback on Android 8–11 (API 26–30)
+ * Applies Zero-Blur Crystal Clear Liquid Glass to floating headers, bottom dock, and composer:
+ * - ZERO blur (`0dp`), ZERO dark opaque fill, ZERO colored tint
+ * - Pure colorless transparent vertical glass sheen + crisp diagonal specular border + top highlight arc
  */
 @Composable
 fun Modifier.liquidGlassChrome(
-    shape: Shape = RoundedCornerShape(28.dp),
+    shape: Shape = RoundedCornerShape(30.dp),
     hazeState: HazeState? = LocalHazeState.current,
-    blurRadius: Dp = 16.dp,
-    shadowElevation: Dp = 12.dp,
+    blurRadius: Dp = 0.dp,
+    shadowElevation: Dp = 0.dp,
     tintColor: Color = Glass.NavFill,
     strongBorder: Boolean = false
 ): Modifier {
     val isDark = Glass.IsDark
-    val fallbackBg = Glass.Bg
-    val fallbackSheet = plainGlassSheetColor(isDark = isDark)
-    val glassFill = remember(isDark) {
+    val chromeFill = remember(isDark) {
         if (isDark) {
             Brush.verticalGradient(
-                listOf(Color(0xD611192B), Color(0xC70B111E))
+                listOf(Color.White.copy(alpha = 0.085f), Color.White.copy(alpha = 0.015f))
             )
         } else {
             Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.86f), Color.White.copy(alpha = 0.68f))
+                listOf(Color.White.copy(alpha = 0.36f), Color.White.copy(alpha = 0.10f))
             )
         }
     }
     val borderBrush = diagonalGlassBorder(isDark = isDark, strong = strongBorder)
-    val activeHaze = if (supportsNativeLiquidGlassBlur()) hazeState else null
-
-    val base = this
-        .shadow(
-            elevation = if (isDark) shadowElevation else (shadowElevation * 0.45f),
-            shape = shape,
-            ambientColor = Color.Black.copy(alpha = if (isDark) 0.36f else 0.08f),
-            spotColor = Color.Black.copy(alpha = if (isDark) 0.36f else 0.07f)
-        )
+    return this
         .clip(shape)
-
-    val frosted = if (activeHaze != null) {
-        val hazeStyle = remember(fallbackBg, tintColor, blurRadius) {
-            HazeStyle(
-                backgroundColor = fallbackBg,
-                tint = HazeTint(tintColor),
-                blurRadius = blurRadius,
-                noiseFactor = 0.018f
-            )
-        }
-        base
-            .hazeEffect(state = activeHaze, style = hazeStyle)
-            .background(glassFill)
-    } else {
-        base
-            .background(fallbackSheet)
-            .background(glassFill)
-    }
-    return frosted.border(1.dp, borderBrush, shape)
+        .background(chromeFill)
+        .topGlassSpecularHighlight(isDark = isDark, strong = strongBorder)
+        .border(1.dp, borderBrush, shape)
 }
 
-/**
- * Floating frosted glass top header matching the Stitch Liquid Glass 2.0 specification.
- * Automatically accents a leading "DocPix" brand prefix in Precision Cyan while keeping a single
- * semantic text node for accessibility and UI tests.
- */
+/** Zero-Blur Crystal Clear floating top header (pure colorless glass over colorful aurora). */
 @Composable
 fun LiquidGlassTopHeader(
     title: String,
@@ -330,41 +369,22 @@ fun LiquidGlassTopHeader(
     hazeState: HazeState? = LocalHazeState.current,
     trailing: @Composable (() -> Unit)? = null
 ) {
-    val accentColor = Glass.Cyan
-    val primaryText = Glass.TextPrimary
-    val styledTitle = remember(title, accentColor, primaryText) {
-        buildAnnotatedString {
-            if (title.startsWith("DocPix")) {
-                withStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.Bold)) {
-                    append("DocPix")
-                }
-                withStyle(SpanStyle(color = primaryText, fontWeight = FontWeight.Bold)) {
-                    append(title.removePrefix("DocPix"))
-                }
-            } else {
-                withStyle(SpanStyle(color = primaryText, fontWeight = FontWeight.Bold)) {
-                    append(title)
-                }
-            }
-        }
-    }
-
     Row(
         modifier
             .fillMaxWidth()
             .liquidGlassChrome(
                 shape = RoundedCornerShape(24.dp),
                 hazeState = hazeState,
-                blurRadius = 16.dp,
-                shadowElevation = 8.dp
+                strongBorder = false
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                text = styledTitle,
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
+                color = Glass.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -385,7 +405,10 @@ fun LiquidGlassTopHeader(
     }
 }
 
-/** Spring-animated sliding liquid pill segmented bar with real frosted Haze blur. */
+/**
+ * Spring-animated Zero-Blur Crystal Clear segmented bar with bright transparent iPhone glass lens
+ * (NEVER darkened or black) and instant tap haptic feedback.
+ */
 @Composable
 fun <T> GlassSegmentedBar(
     items: List<T>,
@@ -397,48 +420,24 @@ fun <T> GlassSegmentedBar(
     hazeState: HazeState? = LocalHazeState.current
 ) {
     val shape = RoundedCornerShape(24.dp)
-    val pillShape = RoundedCornerShape(18.dp)
+    val pillShape = RoundedCornerShape(20.dp)
     val isDark = Glass.IsDark
+    val haptics = LocalHapticFeedback.current
     val selectedIndex = items.indexOf(selected).coerceAtLeast(0)
 
-    val pillFill = remember(isDark) {
-        if (isDark) {
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.08f))
-            )
-        } else {
-            Brush.verticalGradient(
-                listOf(Color.White, Color.White.copy(alpha = 0.94f))
-            )
-        }
-    }
-    val pillBorder = remember(isDark) {
-        if (isDark) {
-            Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.10f))
-            )
-        } else {
-            Brush.linearGradient(
-                listOf(Color(0xFF0F172A).copy(alpha = 0.08f), Color(0xFF0F172A).copy(alpha = 0.12f))
-            )
-        }
-    }
+    val pillFill = clearLiquidLensBrush(isDark = isDark)
+    val pillBorder = diagonalGlassBorder(isDark = isDark, strong = true)
 
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .liquidGlassChrome(
-                shape = shape,
-                hazeState = hazeState,
-                blurRadius = 14.dp,
-                shadowElevation = 6.dp
-            )
+            .liquidGlassChrome(shape = shape, hazeState = hazeState)
             .padding(4.dp)
     ) {
         val tabWidth = maxWidth / items.size
         val indicatorOffset by animateDpAsState(
             targetValue = tabWidth * selectedIndex,
-            animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f),
+            animationSpec = spring(dampingRatio = 0.76f, stiffness = 420f),
             label = "segmentSlide"
         )
 
@@ -448,12 +447,9 @@ fun <T> GlassSegmentedBar(
                     .offset(x = indicatorOffset)
                     .width(tabWidth)
                     .fillMaxHeight()
-                    .then(
-                        if (!isDark) Modifier.shadow(3.dp, pillShape, ambientColor = Color.Black.copy(alpha = 0.08f))
-                        else Modifier
-                    )
                     .clip(pillShape)
                     .background(pillFill)
+                    .topGlassSpecularHighlight(isDark = isDark, strong = true)
                     .border(1.dp, pillBorder, pillShape)
             )
 
@@ -466,7 +462,12 @@ fun <T> GlassSegmentedBar(
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(pillShape)
-                            .clickable(interactionSource = interaction, indication = null) { onSelect(item) }
+                            .clickable(interactionSource = interaction, indication = null) {
+                                if (!isSelected) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelect(item)
+                                }
+                            }
                             .padding(horizontal = 6.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
@@ -474,7 +475,7 @@ fun <T> GlassSegmentedBar(
                         Icon(
                             icon(item),
                             null,
-                            tint = if (isSelected) Glass.Cyan else Glass.TextSecondary,
+                            tint = if (isSelected) Glass.TextPrimary else Glass.TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(5.dp))
@@ -493,14 +494,12 @@ fun <T> GlassSegmentedBar(
     }
 }
 
-// ------------------------------------------------------------------ Clear Translucent Content Cards (Zero Blur Overdraw)
+// ------------------------------------------------------------------ Zero-Blur Pure Colorless Clear Glass Content Cards
 
 /**
- * Liquid Glass 2.0 translucent content card:
- * - Dark Mode: `0.068f -> 0.022f` white vertical sheen + diagonal specular rim.
- * - Light Mode: `0.78f -> 0.48f` white vertical sheen + luminous white-to-slate hairline border.
- * - Optional [accent] adds a restrained top-left radial glass glaze and subtle tinted rim for hero/spotlight cards.
- * Avoids GPU blur overdraw on scrolling content and only allocates press-scale state when clickable.
+ * Pure Colorless Zero-Blur Crystal Clear Liquid Glass Card:
+ * - Zero blur (`0dp`), zero colored tint fills — ONLY the aurora background behind carries color.
+ * - Crisp diagonal specular rim + subtle top specular reflection highlight.
  */
 @Composable
 fun LiquidGlassCard(
@@ -510,52 +509,15 @@ fun LiquidGlassCard(
     contentPadding: PaddingValues = PaddingValues(18.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     val isDark = Glass.IsDark
     val glassFill = clearGlassFillBrush(isDark = isDark)
-    val baseBorder = diagonalGlassBorder(isDark = isDark, strong = accent != null)
-    val borderBrush = remember(isDark, accent, baseBorder) {
-        if (accent == null) {
-            baseBorder
-        } else if (isDark) {
-            Brush.linearGradient(
-                listOf(
-                    accent.copy(alpha = 0.34f),
-                    Color.White.copy(alpha = 0.18f),
-                    Color.White.copy(alpha = 0.07f)
-                )
-            )
-        } else {
-            Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.96f),
-                    accent.copy(alpha = 0.24f),
-                    Color(0xFF0F172A).copy(alpha = 0.11f)
-                )
-            )
-        }
-    }
+    val borderBrush = diagonalGlassBorder(isDark = isDark, strong = accent != null)
 
     val surfaceModifier = modifier
         .clip(shape)
         .background(glassFill)
-        .then(
-            if (accent != null) {
-                Modifier.drawWithCache {
-                    val glaze = Brush.radialGradient(
-                        colors = listOf(
-                            accent.copy(alpha = if (isDark) 0.115f else 0.085f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width * 0.20f, 0f),
-                        radius = (size.width * 0.78f).coerceAtLeast(1f)
-                    )
-                    onDrawBehind { drawRect(glaze) }
-                }
-            } else {
-                Modifier
-            }
-        )
+        .topGlassSpecularHighlight(isDark = isDark, strong = accent != null)
         .border(1.dp, borderBrush, shape)
 
     val interactiveModifier = if (onClick != null) {

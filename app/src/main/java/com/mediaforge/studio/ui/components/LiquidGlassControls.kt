@@ -54,9 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -77,7 +77,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Coordinates touch locks so inner horizontal controls (Sliders, horizontal strips)
+ * Coordinates touch locks so inner horizontal controls (Sliders, horizontal strips, bottom dock scrub)
  * never conflict with an outer `HorizontalPager` navigation swipe.
  */
 class PagerGestureCoordinator {
@@ -165,31 +165,58 @@ fun Modifier.bringIntoViewOnFocus(textKey: Any? = null): Modifier {
 }
 
 /**
- * Signature Liquid Glass 2.0 engraved squircle or circular icon badge with accent fill and hairline rim.
+ * Pure Colorless Crystal Clear Glass Orb Icon Medallion (0px blur, zero colored fill —
+ * glossy dome specular reflection + crisp monochrome icon).
  */
 @Composable
 fun EngravedIconBadge(
     icon: ImageVector,
-    accent: Color,
+    accent: Color = Glass.TextPrimary,
     modifier: Modifier = Modifier,
-    size: Dp = 42.dp,
-    iconSize: Dp = 20.dp,
-    shape: Shape = RoundedCornerShape(14.dp),
+    size: Dp = 46.dp,
+    iconSize: Dp = 21.dp,
+    shape: Shape = CircleShape,
     contentDescription: String? = null
 ) {
     val isDark = Glass.IsDark
+    val orbBrush = remember(isDark) {
+        if (isDark) {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.White.copy(alpha = 0.24f),
+                    0.48f to Color.White.copy(alpha = 0.08f),
+                    1.00f to Color.White.copy(alpha = 0.025f)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.White.copy(alpha = 0.72f),
+                    0.55f to Color.White.copy(alpha = 0.30f),
+                    1.00f to Color.White.copy(alpha = 0.14f)
+                )
+            )
+        }
+    }
+    val rimBrush = diagonalGlassBorder(isDark = isDark, strong = true)
     Box(
         modifier
             .size(size)
             .clip(shape)
-            .background(accent.copy(alpha = if (isDark) 0.14f else 0.10f))
-            .border(1.dp, accent.copy(alpha = if (isDark) 0.30f else 0.24f), shape),
+            .background(orbBrush)
+            .topGlassSpecularHighlight(isDark = isDark, strong = true)
+            .border(1.dp, rimBrush, shape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription, tint = accent, modifier = Modifier.size(iconSize))
+        Icon(icon, contentDescription, tint = Glass.TextPrimary, modifier = Modifier.size(iconSize))
     }
 }
 
+/**
+ * Pure Colorless Crystal Clear Liquid Glass Pill Button (0px blur, zero opaque solid fills).
+ * Primary pills use higher-sheen clear crystal refraction with strong specular top highlight;
+ * secondary pills use lighter clear transparent glass.
+ */
 @Composable
 fun LiquidGlassPill(
     text: String,
@@ -206,37 +233,42 @@ fun LiquidGlassPill(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        if (pressed && enabled) 0.978f else 1f,
+        if (pressed && enabled) 0.976f else 1f,
         spring(stiffness = Spring.StiffnessMedium),
         label = "pillBtn"
     )
 
-    val borderColor = if (isDark) {
-        Color.White.copy(alpha = if (primary) 0.26f else 0.16f)
-    } else {
-        Color(0xFF0F172A).copy(alpha = if (primary) 0.14f else 0.12f)
+    val fillBrush = remember(isDark, primary) {
+        when {
+            primary && isDark -> Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.White.copy(alpha = 0.19f),
+                    0.55f to Color.White.copy(alpha = 0.05f),
+                    1.00f to Color.White.copy(alpha = 0.10f)
+                )
+            )
+            primary -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.22f))
+            )
+            isDark -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.025f))
+            )
+            else -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.14f))
+            )
+        }
     }
-    val primaryFill = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
-    val secondaryFill = if (isDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.88f)
-    val contentColor = if (primary) {
-        if (isDark) Color(0xFF090E18) else Color.White
-    } else {
-        Glass.TextPrimary
-    }
+    val borderBrush = diagonalGlassBorder(isDark = isDark, strong = primary)
+    val contentColor = Glass.TextPrimary
 
     Row(
         modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.44f }
+            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.42f }
             .height(if (compact) 40.dp else 50.dp)
-            .shadow(
-                elevation = if (primary) 4.dp else (if (isDark) 0.dp else 1.dp),
-                shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (isDark) 0.28f else 0.08f),
-                spotColor = Color.Black.copy(alpha = if (isDark) 0.28f else 0.08f)
-            )
             .clip(shape)
-            .background(if (primary) primaryFill else secondaryFill)
-            .border(1.dp, borderColor, shape)
+            .background(fillBrush)
+            .topGlassSpecularHighlight(isDark = isDark, strong = primary)
+            .border(1.dp, borderBrush, shape)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = if (compact) 15.dp else 20.dp),
         horizontalArrangement = Arrangement.Center,
@@ -250,6 +282,7 @@ fun LiquidGlassPill(
             text = text,
             color = contentColor,
             style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+            fontWeight = if (primary) FontWeight.Bold else FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -290,12 +323,15 @@ fun GlassIconButton(
     tint: Color = Glass.TextPrimary,
     framed: Boolean = false
 ) {
+    val isDark = Glass.IsDark
     val frameModifier = if (framed) {
         Modifier
             .size(36.dp)
             .clip(CircleShape)
-            .background(Glass.CardFillSubtle)
-            .border(1.dp, Glass.Stroke, CircleShape)
+            .background(
+                if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f)
+            )
+            .border(1.dp, diagonalGlassBorder(isDark = isDark), CircleShape)
     } else {
         Modifier.size(36.dp)
     }
@@ -310,24 +346,33 @@ fun GlassChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color = Glass.Cyan
+    color: Color = Glass.TextPrimary
 ) {
     val shape = RoundedCornerShape(50)
     val isDark = Glass.IsDark
-    val fill = when {
-        selected && isDark -> color.copy(alpha = 0.18f)
-        selected -> color.copy(alpha = 0.12f)
-        else -> Glass.CardFillSubtle
+    val fillBrush = remember(isDark, selected) {
+        when {
+            selected && isDark -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.07f))
+            )
+            selected -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.66f), Color.White.copy(alpha = 0.26f))
+            )
+            isDark -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.085f), Color.White.copy(alpha = 0.02f))
+            )
+            else -> Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.36f), Color.White.copy(alpha = 0.12f))
+            )
+        }
     }
-    val stroke = when {
-        selected -> color.copy(alpha = if (isDark) 0.44f else 0.34f)
-        else -> Glass.Stroke
-    }
+    val borderBrush = diagonalGlassBorder(isDark = isDark, strong = selected)
     Box(
         modifier
             .clip(shape)
-            .background(fill)
-            .border(1.dp, stroke, shape)
+            .background(fillBrush)
+            .topGlassSpecularHighlight(isDark = isDark, strong = selected)
+            .border(1.dp, borderBrush, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
@@ -338,7 +383,7 @@ fun GlassChip(
             overflow = TextOverflow.Ellipsis,
             color = if (selected) Glass.TextPrimary else Glass.TextSecondary,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
     }
 }
@@ -372,7 +417,7 @@ fun LabeledSlider(
     Column(modifier.blockParentPagerSwipe()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.bodyMedium, color = Glass.TextSecondary, modifier = Modifier.weight(1f))
-            Text(valueText, style = Glass.MonoSmall, fontWeight = FontWeight.Bold, color = Glass.Cyan)
+            Text(valueText, style = Glass.MonoSmall, fontWeight = FontWeight.Bold, color = Glass.TextPrimary)
         }
         Slider(
             value = value,
@@ -380,8 +425,8 @@ fun LabeledSlider(
             valueRange = range,
             steps = steps,
             colors = SliderDefaults.colors(
-                thumbColor = Glass.Cyan,
-                activeTrackColor = Glass.Cyan,
+                thumbColor = Glass.TextPrimary,
+                activeTrackColor = Glass.TextPrimary.copy(alpha = 0.85f),
                 inactiveTrackColor = Glass.Stroke,
                 activeTickColor = Color.Transparent,
                 inactiveTickColor = Color.Transparent
@@ -406,8 +451,10 @@ fun GlassTextField(
     trailing: @Composable (() -> Unit)? = null
 ) {
     val isDark = Glass.IsDark
-    val containerFocused = if (isDark) Glass.SurfaceContainer else Color.White
-    val containerUnfocused = if (isDark) Glass.SurfaceContainer.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.88f)
+    val containerFocused = if (isDark) Color.White.copy(alpha = 0.11f) else Color.White.copy(alpha = 0.36f)
+    val containerUnfocused = if (isDark) Color.White.copy(alpha = 0.065f) else Color.White.copy(alpha = 0.22f)
+    val focusedBorder = if (isDark) Color.White.copy(alpha = 0.65f) else Color(0xFF0B1324).copy(alpha = 0.48f)
+    val unfocusedBorder = if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.86f)
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -425,11 +472,11 @@ fun GlassTextField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = containerFocused,
             unfocusedContainerColor = containerUnfocused,
-            focusedBorderColor = Glass.Cyan.copy(alpha = 0.85f),
-            unfocusedBorderColor = Glass.Stroke,
-            focusedLabelColor = Glass.Cyan,
+            focusedBorderColor = focusedBorder,
+            unfocusedBorderColor = unfocusedBorder,
+            focusedLabelColor = Glass.TextPrimary,
             unfocusedLabelColor = Glass.TextSecondary,
-            cursorColor = Glass.Cyan,
+            cursorColor = Glass.TextPrimary,
             focusedTextColor = Glass.TextPrimary,
             unfocusedTextColor = Glass.TextPrimary
         )
@@ -438,12 +485,13 @@ fun GlassTextField(
 
 @Composable
 fun GlassSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    val isDark = Glass.IsDark
     Switch(
         checked = checked,
         onCheckedChange = onChange,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = Glass.OnAccent,
-            checkedTrackColor = Glass.Cyan,
+            checkedThumbColor = if (isDark) Color(0xFF070B14) else Color.White,
+            checkedTrackColor = if (isDark) Color.White.copy(alpha = 0.86f) else Color(0xFF0B1324).copy(alpha = 0.78f),
             uncheckedThumbColor = Glass.TextSecondary,
             uncheckedTrackColor = Glass.CardFillSubtle,
             uncheckedBorderColor = Glass.Stroke
