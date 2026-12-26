@@ -9,6 +9,7 @@ import com.mediaforge.studio.core.Storage
 import com.mediaforge.studio.data.SettingsStore
 import com.mediaforge.studio.pdf.PdfCompressPreset
 import com.mediaforge.studio.pdf.PdfEngine
+import com.mediaforge.studio.pdf.PdfPowerTools
 import com.mediaforge.studio.pdf.PdfException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -210,6 +211,8 @@ class EditPdfViewModel @Inject constructor(
 ) : ToolViewModel(app, coordinator) {
     private val _source = MutableStateFlow<PdfSource?>(null)
     val source: StateFlow<PdfSource?> = _source
+    private val _pageOrder = MutableStateFlow<List<Int>>(emptyList())
+    val pageOrder: StateFlow<List<Int>> = _pageOrder
     private val _rotations = MutableStateFlow<Map<Int, Int>>(emptyMap())
     val rotations: StateFlow<Map<Int, Int>> = _rotations
     private val _deleted = MutableStateFlow<Set<Int>>(emptySet())
@@ -223,16 +226,32 @@ class EditPdfViewModel @Inject constructor(
             val src = PdfInputs.load(getApplication(), uri)
             thumbs?.close()
             thumbs = PdfThumbs(src.file)
+            _pageOrder.value = (0 until src.pageCount).toList()
             _rotations.value = emptyMap()
             _deleted.value = emptySet()
             _source.value = src
         }
     }
 
-    fun rotate(index: Int, degrees: Int) = _rotations.update { m ->
-        val v = (((m[index] ?: 0) + degrees) % 360 + 360) % 360
-        if (v == 0) m - index else m + (index to v)
+    fun movePage(position: Int, delta: Int) {
+        val list = _pageOrder.value
+        val target = position + delta
+        if (position !in list.indices || target !in list.indices) return
+        val mutable = list.toMutableList()
+        val item = mutable.removeAt(position)
+        mutable.add(target, item)
+        _pageOrder.value = mutable
     }
+
+    fun reverseOrder() {
+        _pageOrder.update { it.reversed() }
+    }
+
+    fun rotate(origIndex: Int, degrees: Int) = _rotations.update { m ->
+        val v = (((m[origIndex] ?: 0) + degrees) % 360 + 360) % 360
+        if (v == 0) m - origIndex else m + (origIndex to v)
+    }
+
     fun rotateAll(degrees: Int) {
         val n = _source.value?.pageCount ?: return
         _rotations.update { m ->
@@ -244,20 +263,42 @@ class EditPdfViewModel @Inject constructor(
             out
         }
     }
-    fun toggleDelete(index: Int) = _deleted.update { if (index in it) it - index else it + index }
-    fun reset() { _rotations.value = emptyMap(); _deleted.value = emptySet() }
+
+    fun toggleDelete(origIndex: Int) = _deleted.update { if (origIndex in it) it - origIndex else it + origIndex }
+
+    fun reset() {
+        val n = _source.value?.pageCount ?: 0
+        _pageOrder.value = (0 until n).toList()
+        _rotations.value = emptyMap()
+        _deleted.value = emptySet()
+    }
 
     fun export() {
         val src = _source.value ?: return
+        val order = _pageOrder.value
         val rot = _rotations.value
         val del = _deleted.value
-        if (rot.isEmpty() && del.isEmpty()) { showError("Rotate or delete at least one page first."); return }
-        runTask("Applying changes…", write = true) {
+        val defaultOrder = (0 until src.pageCount).toList()
+        val isReordered = order != defaultOrder
+        if (!isReordered && rot.isEmpty() && del.isEmpty()) {
+            showError("Urutkan, putar, atau hapus minimal satu halaman terlebih dahulu.")
+            return
+        }
+        val keptOrder = order.filterNot { it in del }
+        if (keptOrder.isEmpty()) {
+            showError("Minimal satu halaman harus dipertahankan.")
+            return
+        }
+        runTask("Menerapkan perubahan halaman…", write = true) {
             stagePdfOutput(
-                defaultStem = FileUtils.defaultPdfStem("Edited"),
-                toolName = "Rotate & Delete"
+                defaultStem = FileUtils.defaultPdfStem("Organized"),
+                toolName = "Urutkan & Putar PDF"
             ) { out ->
-                PdfEngine.edit(src.file, rot, del, null, out)
+                if (isReordered) {
+                    PdfPowerTools.organizePages(src.file, keptOrder, rot, out)
+                } else {
+                    PdfEngine.edit(src.file, rot, del, null, out)
+                }
             }
         }
     }

@@ -21,8 +21,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MergeType
 import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
@@ -314,6 +317,7 @@ internal fun CompressPdfScreen(vm: CompressPdfViewModel, onBack: () -> Unit) {
 @Composable
 internal fun EditPdfScreen(vm: EditPdfViewModel, onBack: () -> Unit) {
     val source by vm.source.collectAsState()
+    val pageOrder by vm.pageOrder.collectAsState()
     val rotations by vm.rotations.collectAsState()
     val deleted by vm.deleted.collectAsState()
     val progress by vm.progress.collectAsState()
@@ -325,8 +329,8 @@ internal fun EditPdfScreen(vm: EditPdfViewModel, onBack: () -> Unit) {
     }
 
     ToolPage(
-        title = "Rotate & Delete Pages",
-        subtitle = "Adjust page angles (90°/180°/270°) or remove pages",
+        title = "Urutkan, Putar & Hapus",
+        subtitle = "Atur ulang urutan halaman, putar 90°/180°, atau hapus halaman PDF",
         progress = progress,
         message = message,
         onDismissMessage = vm::dismissMessage,
@@ -336,7 +340,7 @@ internal fun EditPdfScreen(vm: EditPdfViewModel, onBack: () -> Unit) {
         if (src == null) {
             EmptyPicker(
                 title = "Choose a PDF File",
-                subtitle = "Preview pages to rotate or delete individually",
+                subtitle = "Geser urutan halaman, putar sudut, atau hapus halaman satu per satu",
                 icon = Icons.Rounded.Rotate90DegreesCw,
                 onClick = { picker.launch(arrayOf("application/pdf")) }
             )
@@ -346,17 +350,17 @@ internal fun EditPdfScreen(vm: EditPdfViewModel, onBack: () -> Unit) {
             GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GlassButton("All +90°", icon = Icons.AutoMirrored.Rounded.RotateRight, primary = false, compact = true, onClick = { vm.rotateAll(90) }, modifier = Modifier.weight(1f))
-                    GlassButton("All 180°", icon = Icons.Rounded.Rotate90DegreesCw, primary = false, compact = true, onClick = { vm.rotateAll(180) }, modifier = Modifier.weight(1f))
+                    GlassButton("Balik", icon = Icons.Rounded.SwapHoriz, primary = false, compact = true, onClick = vm::reverseOrder, modifier = Modifier.weight(1f))
                     GlassButton("Reset", icon = Icons.Rounded.Restore, primary = false, compact = true, onClick = vm::reset)
                 }
             }
 
-            val showCount = minOf(src.pageCount, visibleLimit)
-            (0 until showCount).chunked(2).forEach { pair ->
+            val displayedSlots = pageOrder.take(visibleLimit)
+            displayedSlots.withIndex().chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { idx ->
-                        val rot = rotations[idx] ?: 0
-                        val isDel = idx in deleted
+                    pair.forEach { (pos, origIdx) ->
+                        val rot = rotations[origIdx] ?: 0
+                        val isDel = origIdx in deleted
                         GlassCard(
                             Modifier
                                 .weight(1f)
@@ -369,7 +373,7 @@ internal fun EditPdfScreen(vm: EditPdfViewModel, onBack: () -> Unit) {
                                     .aspectRatio(0.75f)
                                     .clip(RoundedCornerShape(10.dp))
                             ) {
-                                PdfThumbImage(vm.thumbs, idx, Modifier.fillMaxSize(), rotation = rot.toFloat())
+                                PdfThumbImage(vm.thumbs, origIdx, Modifier.fillMaxSize(), rotation = rot.toFloat())
                                 Box(
                                     Modifier
                                         .align(Alignment.TopStart)
@@ -379,7 +383,7 @@ internal fun EditPdfScreen(vm: EditPdfViewModel, onBack: () -> Unit) {
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
-                                        if (isDel) "DEL" else if (rot != 0) "P${idx + 1} • ${rot}°" else "P${idx + 1}",
+                                        if (isDel) "DEL" else if (rot != 0) "#${pos + 1} (P${origIdx + 1}) • ${rot}°" else "#${pos + 1} · P${origIdx + 1}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isDel) Glass.Danger else Color.White
                                     )
@@ -387,12 +391,13 @@ internal fun EditPdfScreen(vm: EditPdfViewModel, onBack: () -> Unit) {
                             }
                             Spacer(Modifier.height(6.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                GlassIconButton(Icons.AutoMirrored.Rounded.RotateRight, "Rotate 90°", { vm.rotate(idx, 90) }, enabled = !isDel, tint = Glass.Cyan)
-                                GlassIconButton(Icons.Rounded.Rotate90DegreesCw, "Rotate 180°", { vm.rotate(idx, 180) }, enabled = !isDel)
+                                GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Geser ke kiri", { vm.movePage(pos, -1) }, enabled = pos > 0 && !isDel)
+                                GlassIconButton(Icons.AutoMirrored.Rounded.ArrowForward, "Geser ke kanan", { vm.movePage(pos, 1) }, enabled = pos < pageOrder.lastIndex && !isDel)
+                                GlassIconButton(Icons.AutoMirrored.Rounded.RotateRight, "Putar 90°", { vm.rotate(origIdx, 90) }, enabled = !isDel, tint = Glass.Cyan)
                                 GlassIconButton(
                                     if (isDel) Icons.Rounded.Restore else Icons.Rounded.Delete,
-                                    if (isDel) "Restore" else "Delete",
-                                    { vm.toggleDelete(idx) },
+                                    if (isDel) "Kembalikan" else "Hapus",
+                                    { vm.toggleDelete(origIdx) },
                                     tint = if (isDel) Glass.Emerald else Glass.Danger
                                 )
                             }
@@ -402,9 +407,9 @@ internal fun EditPdfScreen(vm: EditPdfViewModel, onBack: () -> Unit) {
                 }
             }
 
-            if (src.pageCount > visibleLimit) {
+            if (pageOrder.size > visibleLimit) {
                 GlassButton(
-                    text = "Show More Pages ($visibleLimit / ${src.pageCount})",
+                    text = "Show More Pages ($visibleLimit / ${pageOrder.size})",
                     primary = false,
                     compact = true,
                     onClick = { visibleLimit += 24 },
@@ -413,7 +418,7 @@ internal fun EditPdfScreen(vm: EditPdfViewModel, onBack: () -> Unit) {
             }
 
             GlassButton(
-                text = "Save Edited PDF",
+                text = "Simpan Urutan & Perubahan PDF",
                 icon = Icons.Rounded.Download,
                 onClick = vm::export,
                 modifier = Modifier.fillMaxWidth()

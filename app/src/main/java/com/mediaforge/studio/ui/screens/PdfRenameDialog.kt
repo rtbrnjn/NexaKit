@@ -45,8 +45,7 @@ import com.mediaforge.studio.ui.components.GlassButton
 import com.mediaforge.studio.ui.components.GlassTextField
 import com.mediaforge.studio.ui.components.Hint
 import com.mediaforge.studio.ui.components.SectionLabel
-import com.mediaforge.studio.ui.components.liquidGlassChrome
-import com.mediaforge.studio.ui.components.plainGlassSheetColor
+import com.mediaforge.studio.ui.components.readableGlassDialog
 import com.mediaforge.studio.ui.theme.Glass
 
 @Composable
@@ -72,13 +71,7 @@ fun PdfRenameDialog(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .liquidGlassChrome(
-                    shape = shape,
-                    blurRadius = 16.dp,
-                    shadowElevation = 20.dp,
-                    tintColor = plainGlassSheetColor(),
-                    strongBorder = true
-                )
+                .readableGlassDialog(shape)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

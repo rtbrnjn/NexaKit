@@ -88,6 +88,54 @@ class LocalOcrEngine @Inject constructor() {
         }
     }
 
+    /**
+     * Detects text line bounding boxes on a single rendered PDF page bitmap (used as automatic
+     * fallback by the Visual PDF Editor when a page is scanned / has no embedded PDF text layer).
+     */
+    suspend fun detectEditableLines(
+        bitmap: Bitmap,
+        pageIndex: Int,
+        pageHeightPt: Float = 842f
+    ): List<PdfDetectedTextBlock> = withContext(Dispatchers.Default) {
+        if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return@withContext emptyList()
+        mutex.withLock {
+            runCatching {
+                val visionText = recognizer.process(InputImage.fromBitmap(bitmap, 0)).awaitResult()
+                val bw = bitmap.width.toFloat().coerceAtLeast(1f)
+                val bh = bitmap.height.toFloat().coerceAtLeast(1f)
+                val blocks = ArrayList<PdfDetectedTextBlock>()
+                var idx = 0
+                visionText.textBlocks.forEach { block ->
+                    block.lines.forEach { line ->
+                        val rect = line.boundingBox ?: return@forEach
+                        val txt = line.text.trim()
+                        if (txt.isEmpty()) return@forEach
+                        val l = (rect.left / bw).coerceIn(0f, 0.99f)
+                        val t = (rect.top / bh).coerceIn(0f, 0.99f)
+                        val r = (rect.right / bw).coerceIn(l + 0.01f, 1f)
+                        val b = (rect.bottom / bh).coerceIn(t + 0.008f, 1f)
+                        val estPt = ((b - t) * pageHeightPt * 0.82f).coerceIn(9f, 44f)
+                        blocks += PdfDetectedTextBlock(
+                            id = "ocr_${pageIndex}_${idx++}",
+                            pageIndex = pageIndex,
+                            text = txt,
+                            left = l,
+                            top = t,
+                            right = r,
+                            bottom = b,
+                            fontSizePt = estPt,
+                            fontFamily = PdfFontFamily.SANS,
+                            bold = false,
+                            italic = false,
+                            fromOcr = true
+                        )
+                    }
+                }
+                blocks
+            }.getOrDefault(emptyList())
+        }
+    }
+
     private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
         addOnSuccessListener { result ->
             if (cont.isActive) cont.resume(result)

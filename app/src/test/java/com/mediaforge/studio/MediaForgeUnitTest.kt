@@ -8,6 +8,7 @@ import com.mediaforge.studio.ai.GroqClient
 import com.mediaforge.studio.ai.ProductCopy
 import com.mediaforge.studio.core.FileUtils
 import com.mediaforge.studio.core.Storage
+import com.mediaforge.studio.data.BackdropTheme
 import com.mediaforge.studio.data.DEFAULT_MODEL
 import com.mediaforge.studio.data.RECOMMENDED_MODELS
 import com.mediaforge.studio.data.ThemeMode
@@ -25,14 +26,19 @@ import com.mediaforge.studio.media.ImageCompressor
 import com.mediaforge.studio.media.MockupRenderer
 import com.mediaforge.studio.media.STUDIO_SOLID_PRESETS
 import com.mediaforge.studio.media.TargetSizePreset
+import com.mediaforge.studio.pdf.DiffLineKind
 import com.mediaforge.studio.pdf.DocxBuilder
 import com.mediaforge.studio.pdf.LocalOcrEngine
+import com.mediaforge.studio.pdf.NormalizedPoint
 import com.mediaforge.studio.pdf.PdfCompressPreset
 import com.mediaforge.studio.pdf.PdfEngine
 import com.mediaforge.studio.pdf.PdfException
+import com.mediaforge.studio.pdf.PdfFontFamily
 import com.mediaforge.studio.pdf.PdfPageMode
+import com.mediaforge.studio.pdf.PdfPowerTools
 import com.mediaforge.studio.pdf.PdfVisualEditorEngine
 import com.mediaforge.studio.pdf.visualToPdfPoint
+import com.mediaforge.studio.vm.VisualPdfEditorViewModel
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.mediaforge.studio.ui.screens.settings.FeedbackKind
 import com.mediaforge.studio.ui.screens.settings.FeedbackReportFormatter
@@ -282,8 +288,10 @@ class MediaForgeUnitTest {
         assertEquals(
             listOf(
                 DeviceFrameStyle.FLAT_SMARTPHONE,
+                DeviceFrameStyle.DYNAMIC_ISLAND,
                 DeviceFrameStyle.FRAMELESS_GLASS,
                 DeviceFrameStyle.BROWSER_WINDOW,
+                DeviceFrameStyle.LAPTOP_STUDIO,
                 DeviceFrameStyle.TABLET
             ),
             DeviceFrameStyle.entries
@@ -582,5 +590,41 @@ class MediaForgeUnitTest {
             maxQuality = 92
         ) { q -> q.toLong() * 10L * 1024L }
         assertEquals(12, qFloor)
+    }
+
+    @Test
+    fun pdfPowerTools_diffLinesDetectsAddedRemovedAndUnchangedAccurately() {
+        val diff = PdfPowerTools.diffLines(
+            linesA = listOf("Pasal 1", "Harga lama Rp 100.000", "Penutup"),
+            linesB = listOf("Pasal 1", "Harga baru Rp 150.000", "Diskon 10%", "Penutup")
+        )
+        assertEquals(2, diff.addedCount)
+        assertEquals(1, diff.removedCount)
+        assertEquals(2, diff.unchangedCount)
+        assertTrue(diff.lines.any { it.kind == DiffLineKind.REMOVED && it.text.contains("100.000") })
+        assertTrue(diff.lines.any { it.kind == DiffLineKind.ADDED && it.text.contains("150.000") })
+    }
+
+    @Test
+    fun visualPdfEditor_infersFontsNormalizesSignatureAndSupportsAllBackdropThemes() {
+        val (fam1, bold1, ital1) = PdfVisualEditorEngine.inferFontStyle("TimesNewRomanPS-BoldItalicMT")
+        assertEquals(PdfFontFamily.SERIF, fam1)
+        assertTrue(bold1)
+        assertTrue(ital1)
+
+        val (fam2, bold2, ital2) = PdfVisualEditorEngine.inferFontStyle("CourierNewPS-BoldMT")
+        assertEquals(PdfFontFamily.MONO, fam2)
+        assertTrue(bold2)
+        assertFalse(ital2)
+
+        val norm = VisualPdfEditorViewModel.normalizeSignatureStrokes(
+            listOf(listOf(NormalizedPoint(0.2f, 0.4f), NormalizedPoint(0.6f, 0.8f)))
+        )
+        assertEquals(0f, norm.first().first().x, 0.001f)
+        assertEquals(0f, norm.first().first().y, 0.001f)
+        assertEquals(1f, norm.first().last().x, 0.001f)
+        assertEquals(1f, norm.first().last().y, 0.001f)
+
+        assertEquals(5, BackdropTheme.entries.size)
     }
 }

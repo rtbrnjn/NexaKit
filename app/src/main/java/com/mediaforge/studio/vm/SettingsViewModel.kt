@@ -13,6 +13,7 @@ import com.mediaforge.studio.core.Actions
 import com.mediaforge.studio.core.FileUtils
 import com.mediaforge.studio.core.SavedFile
 import com.mediaforge.studio.data.AppUpdateInfo
+import com.mediaforge.studio.data.BackdropTheme
 import com.mediaforge.studio.data.Connectivity
 import com.mediaforge.studio.data.DEFAULT_MODEL
 import com.mediaforge.studio.data.DEFAULT_MODELS
@@ -91,6 +92,8 @@ class SettingsViewModel @Inject constructor(
     val savedKey: StateFlow<String> = settings.apiKey
     val savedGroqKey: StateFlow<String> = settings.groqApiKey
     val themeMode: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), ThemeMode.SYSTEM)
+    val backdropTheme: StateFlow<BackdropTheme> = settings.backdropTheme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), BackdropTheme.AURORA)
+    val hapticsEnabled: StateFlow<Boolean> = settings.hapticsEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), true)
     val aiPreference: StateFlow<AiPreference> = settings.aiPreference.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), AiPreference.AUTO)
     val model: StateFlow<String> = settings.model.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), DEFAULT_MODEL)
     val models: StateFlow<List<String>> = settings.knownModels.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), DEFAULT_MODELS)
@@ -224,6 +227,8 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { settings.setThemeMode(mode) } }
+    fun setBackdropTheme(theme: BackdropTheme) { viewModelScope.launch { settings.setBackdropTheme(theme) } }
+    fun setHapticsEnabled(enabled: Boolean) { viewModelScope.launch { settings.setHapticsEnabled(enabled) } }
     fun setAiPreference(pref: AiPreference) { viewModelScope.launch { settings.setAiPreference(pref) } }
     fun setModel(m: String) { viewModelScope.launch { settings.setModel(m) } }
     fun setAutoShow(v: Boolean) { viewModelScope.launch { settings.setAutoShowResults(v) } }

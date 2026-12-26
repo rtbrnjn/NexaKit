@@ -13,6 +13,7 @@ import com.mediaforge.studio.core.Storage
 import com.mediaforge.studio.data.SettingsStore
 import com.mediaforge.studio.media.CanvasRatio
 import com.mediaforge.studio.media.CollageAspect
+import com.mediaforge.studio.media.CollageCellTransform
 import com.mediaforge.studio.media.CollageParams
 import com.mediaforge.studio.media.CollagePhotoMode
 import com.mediaforge.studio.media.CollageRatioCategory
@@ -282,6 +283,18 @@ class MockupViewModel @Inject constructor(
     fun setFrameStyle(f: DeviceFrameStyle) = update { it.copy(frameStyle = f) }
     fun setBackground(b: MockBackground) = update { it.copy(background = b) }
 
+    fun transformMockup(zoomFactor: Float, panXNorm: Float, panYNorm: Float) {
+        update { p ->
+            p.copy(
+                scale = (p.scale * zoomFactor).coerceIn(0.65f, 1.45f),
+                offsetX = (p.offsetX + panXNorm).coerceIn(-0.28f, 0.28f),
+                offsetY = (p.offsetY + panYNorm).coerceIn(-0.28f, 0.28f)
+            )
+        }
+    }
+
+    fun resetTransform() = update { it.copy(scale = 1f, offsetX = 0f, offsetY = 0f, tiltDegrees = 0f) }
+
     fun export() {
         val src = _uri.value ?: return
         val p = _params.value
@@ -312,6 +325,9 @@ class CollageViewModel @Inject constructor(
     private val _params = MutableStateFlow(CollageParams())
     val params: StateFlow<CollageParams> = _params
 
+    private val _selectedCell = MutableStateFlow(0)
+    val selectedCell: StateFlow<Int> = _selectedCell
+
     private val _preview = MutableStateFlow<Bitmap?>(null)
     val preview: StateFlow<Bitmap?> = _preview
 
@@ -320,7 +336,7 @@ class CollageViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             combine(_photos, _params) { u, p -> u to p }
-                .debounce(40)
+                .debounce(24)
                 .mapLatest { (uris, p) ->
                     if (uris.size < 2) null
                     else {
@@ -337,19 +353,94 @@ class CollageViewModel @Inject constructor(
     }
 
     fun setPhotos(uris: List<Uri>) {
-        _photos.value = uris.distinct().take(4)
-        if (uris.size > 4) showInfo("A collage holds up to 4 photos – the first 4 were used.")
+        val limited = uris.distinct().take(6)
+        _photos.value = limited
+        _selectedCell.value = 0
+        _params.update { it.copy(cellTransforms = emptyMap()) }
+        if (uris.size > 6) showInfo("Kolase mendukung hingga 6 foto – 6 foto pertama digunakan.")
+    }
+
+    fun addPhotos(uris: List<Uri>) {
+        val merged = (_photos.value + uris).distinct().take(6)
+        _photos.value = merged
+        if (_photos.value.size + uris.size > 6 && merged.size == 6) {
+            showInfo("Maksimal 6 foto dalam satu kolase.")
+        }
     }
 
     fun clear() {
         _photos.value = emptyList()
+        _selectedCell.value = 0
+        _params.update { it.copy(cellTransforms = emptyMap()) }
         _preview.value = null
     }
 
-    fun remove(i: Int) = _photos.update { l -> l.filterIndexed { idx, _ -> idx != i } }
-    fun move(i: Int, delta: Int) = _photos.update { l ->
+    fun selectCell(index: Int) {
+        if (index in _photos.value.indices) _selectedCell.value = index
+    }
+
+    fun transformCell(index: Int, zoomFactor: Float, panXNorm: Float, panYNorm: Float) {
+        if (index !in _photos.value.indices) return
+        _selectedCell.value = index
+        update { p ->
+            val cur = p.cellTransforms[index] ?: CollageCellTransform()
+            val next = cur.copy(
+                scale = (cur.scale * zoomFactor).coerceIn(1f, 4f),
+                offsetX = (cur.offsetX + panXNorm).coerceIn(-1.5f, 1.5f),
+                offsetY = (cur.offsetY + panYNorm).coerceIn(-1.5f, 1.5f)
+            ).clamped()
+            p.copy(cellTransforms = p.cellTransforms + (index to next))
+        }
+    }
+
+    fun setCellScale(index: Int, scale: Float) {
+        if (index !in _photos.value.indices) return
+        update { p ->
+            val cur = p.cellTransforms[index] ?: CollageCellTransform()
+            p.copy(cellTransforms = p.cellTransforms + (index to cur.copy(scale = scale).clamped()))
+        }
+    }
+
+    fun rotateCell(index: Int) {
+        if (index !in _photos.value.indices) return
+        update { p ->
+            val cur = p.cellTransforms[index] ?: CollageCellTransform()
+            val nextRot = (cur.rotationDeg + 90f) % 360f
+            p.copy(cellTransforms = p.cellTransforms + (index to cur.copy(rotationDeg = nextRot).clamped()))
+        }
+    }
+
+    fun resetCell(index: Int) = update { p -> p.copy(cellTransforms = p.cellTransforms - index) }
+    fun resetAllCells() = update { p -> p.copy(cellTransforms = emptyMap()) }
+
+    fun remove(i: Int) {
+        _photos.update { l -> l.filterIndexed { idx, _ -> idx != i } }
+        _params.update { p ->
+            val remapped = buildMap {
+                p.cellTransforms.forEach { (k, v) ->
+                    if (k < i) put(k, v) else if (k > i) put(k - 1, v)
+                }
+            }
+            p.copy(cellTransforms = remapped)
+        }
+        _selectedCell.value = _selectedCell.value.coerceIn(0, (_photos.value.lastIndex).coerceAtLeast(0))
+    }
+
+    fun move(i: Int, delta: Int) {
         val j = i + delta
-        if (j !in l.indices) l else l.toMutableList().also { val t = it[i]; it[i] = it[j]; it[j] = t }
+        if (j !in _photos.value.indices) return
+        _photos.update { l ->
+            l.toMutableList().also { val t = it[i]; it[i] = it[j]; it[j] = t }
+        }
+        _params.update { p ->
+            val a = p.cellTransforms[i]
+            val b = p.cellTransforms[j]
+            val m = p.cellTransforms.toMutableMap()
+            if (b != null) m[i] = b else m.remove(i)
+            if (a != null) m[j] = a else m.remove(j)
+            p.copy(cellTransforms = m)
+        }
+        _selectedCell.value = j
     }
 
     fun update(block: (CollageParams) -> CollageParams) = _params.update(block)
@@ -365,7 +456,7 @@ class CollageViewModel @Inject constructor(
 
     fun export() {
         val uris = _photos.value
-        if (uris.size < 2) { showError("Pick at least 2 photos."); return }
+        if (uris.size < 2) { showError("Pilih minimal 2 foto."); return }
         val p = _params.value
         runTask("Rendering high-res collage…", write = true) {
             val bitmaps = uris.map { BitmapUtils.decode(ctx, it, 2400) ?: error("Could not open a selected photo.") }

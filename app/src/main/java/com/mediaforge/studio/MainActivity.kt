@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -86,6 +87,7 @@ import com.mediaforge.studio.data.SettingsStore
 import com.mediaforge.studio.data.ThemeMode
 import com.mediaforge.studio.ui.components.LiquidGlassBackdrop
 import com.mediaforge.studio.ui.components.LocalBackdropHazeState
+import com.mediaforge.studio.ui.components.LocalBackdropTheme
 import com.mediaforge.studio.ui.components.LocalHazeState
 import com.mediaforge.studio.ui.components.LocalPagerGestureCoordinator
 import com.mediaforge.studio.ui.components.PagerGestureCoordinator
@@ -110,17 +112,21 @@ import com.mediaforge.studio.ui.theme.MediaForgeTheme
 import com.mediaforge.studio.ui.theme.isThemeDark
 import com.mediaforge.studio.vm.AiVaultViewModel
 import com.mediaforge.studio.vm.CollageViewModel
+import com.mediaforge.studio.vm.ComparePdfViewModel
 import com.mediaforge.studio.vm.CompressPdfViewModel
 import com.mediaforge.studio.vm.CompressorViewModel
 import com.mediaforge.studio.vm.CopywriterViewModel
+import com.mediaforge.studio.vm.CropPdfViewModel
 import com.mediaforge.studio.vm.DocumentScannerViewModel
 import com.mediaforge.studio.vm.EditPdfViewModel
 import com.mediaforge.studio.vm.ExtractPdfTextViewModel
+import com.mediaforge.studio.vm.GrayscalePdfViewModel
 import com.mediaforge.studio.vm.ImagesToPdfViewModel
 import com.mediaforge.studio.vm.MergePdfViewModel
 import com.mediaforge.studio.vm.MockupViewModel
 import com.mediaforge.studio.vm.PageNumbersViewModel
 import com.mediaforge.studio.vm.PdfAiViewModel
+import com.mediaforge.studio.vm.PdfMetadataViewModel
 import com.mediaforge.studio.vm.PdfToDocxViewModel
 import com.mediaforge.studio.vm.PdfToImagesViewModel
 import com.mediaforge.studio.vm.PromptGeneratorViewModel
@@ -144,6 +150,10 @@ import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+private object NoOpHapticFeedback : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
 
 private enum class TopTab(val label: String, val icon: ImageVector) {
     MEDIA_LAB("Media Lab", Icons.Rounded.PhotoLibrary),
@@ -214,7 +224,7 @@ private fun MediaForgeRoot(
     coordinator: AppCoordinator
 ) {
     val ctx = LocalContext.current
-    val haptics = LocalHapticFeedback.current
+    val systemHaptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
     val chromeHazeState = if (supportsNativeLiquidGlassBlur()) rememberHazeState() else null
@@ -224,6 +234,12 @@ private fun MediaForgeRoot(
 
     // Activity-scoped ViewModels so incoming Android Share intents can populate any tool directly.
     val settingsVm: SettingsViewModel = viewModel()
+    val backdropTheme by settingsVm.backdropTheme.collectAsState()
+    val hapticsEnabled by settingsVm.hapticsEnabled.collectAsState()
+    val activeHaptics: HapticFeedback = remember(hapticsEnabled, systemHaptics) {
+        if (hapticsEnabled) systemHaptics else NoOpHapticFeedback
+    }
+    val haptics = activeHaptics
     val compressorVm: CompressorViewModel = viewModel()
     val mockupVm: MockupViewModel = viewModel()
     val collageVm: CollageViewModel = viewModel()
@@ -238,10 +254,14 @@ private fun MediaForgeRoot(
     val splitVm: SplitPdfViewModel = viewModel()
     val compressPdfVm: CompressPdfViewModel = viewModel()
     val editPdfVm: EditPdfViewModel = viewModel()
+    val cropPdfVm: CropPdfViewModel = viewModel()
+    val grayscalePdfVm: GrayscalePdfViewModel = viewModel()
     val pageNumbersVm: PageNumbersViewModel = viewModel()
     val watermarkVm: WatermarkPdfViewModel = viewModel()
     val protectVm: ProtectPdfViewModel = viewModel()
     val unlockVm: UnlockPdfViewModel = viewModel()
+    val comparePdfVm: ComparePdfViewModel = viewModel()
+    val metadataPdfVm: PdfMetadataViewModel = viewModel()
     val copyVm: CopywriterViewModel = viewModel()
     val pdfAiVm: PdfAiViewModel = viewModel()
     val promptVm: PromptGeneratorViewModel = viewModel()
@@ -251,6 +271,10 @@ private fun MediaForgeRoot(
     var requestedPdfTool by remember { mutableStateOf<PdfTool?>(null) }
     var requestedAiTool by remember { mutableStateOf<AiTool?>(null) }
     var requestedShareCopywriter by remember { mutableStateOf(false) }
+    var mediaResetSignal by remember { mutableIntStateOf(0) }
+    var pdfResetSignal by remember { mutableIntStateOf(0) }
+    var aiResetSignal by remember { mutableIntStateOf(0) }
+    var settingsResetSignal by remember { mutableIntStateOf(0) }
     var recentFiles by remember { mutableStateOf<List<SavedFile>>(emptyList()) }
 
     val results by coordinator.results.collectAsState()
@@ -310,9 +334,20 @@ private fun MediaForgeRoot(
         }
     }
 
-    fun navigateTo(tab: TopTab) {
+    fun navigateTo(tab: TopTab, resetToRoot: Boolean = false) {
         // Instant 0ms haptic feedback on tap before scroll animation begins.
-        fireNavHaptic(tab.ordinal)
+        if (tab.ordinal != lastHapticPage || resetToRoot) {
+            lastHapticPage = tab.ordinal
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+        if (resetToRoot) {
+            when (tab) {
+                TopTab.MEDIA_LAB -> mediaResetSignal++
+                TopTab.PDF_SUITE -> pdfResetSignal++
+                TopTab.GEMINI_AI -> aiResetSignal++
+                TopTab.SETTINGS -> settingsResetSignal++
+            }
+        }
         scope.launch {
             pagerState.animateScrollToPage(
                 page = tab.ordinal,
@@ -399,12 +434,15 @@ private fun MediaForgeRoot(
 
     CompositionLocalProvider(
         LocalBackdropHazeState provides null,
+        LocalBackdropTheme provides backdropTheme,
         LocalHazeState provides chromeHazeState,
+        LocalHapticFeedback provides activeHaptics,
         LocalPagerGestureCoordinator provides pagerGestureCoordinator
     ) {
         LiquidGlassBackdrop(
             backdropHaze = null,
-            chromeHaze = chromeHazeState
+            chromeHaze = chromeHazeState,
+            backdropTheme = backdropTheme
         ) {
             Box(
                 Modifier
@@ -424,6 +462,7 @@ private fun MediaForgeRoot(
                             collageVm = collageVm,
                             requestedTool = requestedMediaTool,
                             onToolHandled = { requestedMediaTool = null },
+                            resetSignal = mediaResetSignal,
                             onScanDocument = {
                                 requestedPdfTool = PdfTool.SCAN_DOCUMENT
                                 navigateTo(TopTab.PDF_SUITE)
@@ -448,8 +487,13 @@ private fun MediaForgeRoot(
                             watermarkVm = watermarkVm,
                             protectVm = protectVm,
                             unlockVm = unlockVm,
+                            cropVm = cropPdfVm,
+                            grayscaleVm = grayscalePdfVm,
+                            compareVm = comparePdfVm,
+                            metadataVm = metadataPdfVm,
                             requestedTool = requestedPdfTool,
                             onToolHandled = { requestedPdfTool = null },
+                            resetSignal = pdfResetSignal,
                             isTabActive = currentTabPage == TopTab.PDF_SUITE.ordinal,
                             recentFiles = recentFiles,
                             onRemoveRecent = { settingsVm.forget(it, deleteFile = false) },
@@ -476,9 +520,10 @@ private fun MediaForgeRoot(
                             onToolHandled = { requestedAiTool = null },
                             requestedShareCopywriter = requestedShareCopywriter,
                             onShareCopywriterHandled = { requestedShareCopywriter = false },
+                            resetSignal = aiResetSignal,
                             isTabActive = currentTabPage == TopTab.GEMINI_AI.ordinal
                         )
-                        TopTab.SETTINGS -> SettingsScreen(settingsVm)
+                        TopTab.SETTINGS -> SettingsScreen(settingsVm, resetSignal = settingsResetSignal)
                     }
                 }
 
@@ -495,7 +540,7 @@ private fun MediaForgeRoot(
                 ) {
                     LiquidGlassBottomBar(
                         pagerState = pagerState,
-                        onSelect = ::navigateTo,
+                        onSelect = { tab -> navigateTo(tab, resetToRoot = true) },
                         onScrubPage = ::scrubToPage
                     )
                 }

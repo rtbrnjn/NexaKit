@@ -69,6 +69,7 @@ fun MediaLabScreen(
     collageVm: CollageViewModel = viewModel(),
     requestedTool: MediaTool? = null,
     onToolHandled: () -> Unit = {},
+    resetSignal: Int = 0,
     onScanDocument: () -> Unit = {},
     isTabActive: Boolean = true,
     recentFiles: List<SavedFile> = emptyList(),
@@ -123,6 +124,10 @@ fun MediaLabScreen(
         }
     }
 
+    LaunchedEffect(resetSignal) {
+        if (resetSignal > 0) active = null
+    }
+
     BackHandler(enabled = isTabActive && active != null) {
         active = null
     }
@@ -149,6 +154,7 @@ fun MediaLabScreen(
                     uris = loadedUris,
                     topPadding = topPadding,
                     hazeState = chromeHaze,
+                    resetSignal = resetSignal,
                     onSelectTool = { active = it },
                     onPickNewPhotos = { uploadPicker.launch("image/*") },
                     onReset = ::resetWorkspace,
@@ -158,6 +164,7 @@ fun MediaLabScreen(
                 else -> MediaUploadWelcome(
                     topPadding = topPadding,
                     hazeState = chromeHaze,
+                    resetSignal = resetSignal,
                     onPickPhotos = { uploadPicker.launch("image/*") },
                     onScanDocument = onScanDocument,
                     recentFiles = recentFiles,

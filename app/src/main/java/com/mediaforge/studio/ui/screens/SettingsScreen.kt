@@ -2,41 +2,55 @@ package com.mediaforge.studio.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.AutoDelete
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TipsAndUpdates
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,10 +69,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mediaforge.studio.BuildConfig
@@ -71,6 +90,7 @@ import com.mediaforge.studio.core.FileUtils
 import com.mediaforge.studio.core.OutputKind
 import com.mediaforge.studio.core.Permissions
 import com.mediaforge.studio.core.Storage
+import com.mediaforge.studio.data.BackdropTheme
 import com.mediaforge.studio.pdf.PdfPageMode
 import com.mediaforge.studio.ui.components.ChoiceRow
 import com.mediaforge.studio.ui.components.EngravedIconBadge
@@ -88,6 +108,7 @@ import com.mediaforge.studio.ui.components.SectionLabel
 import com.mediaforge.studio.ui.components.UriImage
 import com.mediaforge.studio.ui.components.clearGlassScrollMask
 import com.mediaforge.studio.ui.components.diagonalGlassBorder
+import com.mediaforge.studio.ui.components.horizontalCarouselScroll
 import com.mediaforge.studio.ui.screens.settings.ApiKeyTutorialSheet
 import com.mediaforge.studio.ui.screens.settings.ApiKeyVaultSection
 import com.mediaforge.studio.ui.screens.settings.FeedbackReportSheet
@@ -95,16 +116,24 @@ import com.mediaforge.studio.ui.screens.settings.ModelDropdownSelector
 import com.mediaforge.studio.ui.screens.settings.ThemePillSelector
 import com.mediaforge.studio.ui.theme.Glass
 import com.mediaforge.studio.vm.SettingsViewModel
-import dev.chrisbanes.haze.hazeSource
+
+private enum class SettingsSection { AI, STORAGE, PREFS, HISTORY }
 
 @Composable
-fun SettingsScreen(vm: SettingsViewModel) {
+fun SettingsScreen(
+    vm: SettingsViewModel,
+    resetSignal: Int = 0
+) {
     val ctx = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val chromeHaze = LocalHazeState.current
+    val scrollState = rememberScrollState()
     var headerHeightPx by remember { mutableIntStateOf(0) }
     val topPadding = with(LocalDensity.current) { headerHeightPx.toDp() } + 10.dp
 
     val themeMode by vm.themeMode.collectAsState()
+    val backdropTheme by vm.backdropTheme.collectAsState()
+    val hapticsEnabled by vm.hapticsEnabled.collectAsState()
     val aiPref by vm.aiPreference.collectAsState()
 
     val groqKeyInput by vm.groqKeyInput.collectAsState()
@@ -130,6 +159,7 @@ fun SettingsScreen(vm: SettingsViewModel) {
     val availableUpdate by vm.availableUpdate.collectAsState()
     val updateStatus by vm.updateStatus.collectAsState()
 
+    var expandedSection by remember { mutableStateOf<SettingsSection?>(null) }
     var showGuideSheet by remember { mutableStateOf(false) }
     var showFeedbackSheet by remember { mutableStateOf(false) }
     var permsGranted by remember { mutableStateOf(Permissions.granted(ctx)) }
@@ -138,6 +168,14 @@ fun SettingsScreen(vm: SettingsViewModel) {
     }
 
     LaunchedEffect(Unit) { vm.refreshCacheSize() }
+    LaunchedEffect(resetSignal) {
+        if (resetSignal > 0) {
+            expandedSection = null
+            showGuideSheet = false
+            showFeedbackSheet = false
+            scrollState.animateScrollTo(0)
+        }
+    }
 
     val primaryEngine = AiRouting.resolvePrimaryEngine(aiPref, savedGroqKey.isNotBlank(), savedGeminiKey.isNotBlank())
     val headerReady = online && primaryEngine != null
@@ -154,133 +192,88 @@ fun SettingsScreen(vm: SettingsViewModel) {
             Modifier
                 .fillMaxSize()
                 .clearGlassScrollMask(topFade = 24.dp, bottomFade = 36.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = topPadding, bottom = 128.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(top = topPadding, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // ------------------------------------------------------------------ 1. Appearance (Zero-Blur Clear Glass)
-            GlassCard(Modifier.fillMaxWidth()) {
-                SectionLabel("Appearance")
+            // 1. Appearance, Background Theme & Haptics (Clean Primary Card)
+            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+                SectionLabel("Tampilan & Pengalaman")
                 Spacer(Modifier.height(10.dp))
                 ThemePillSelector(themeMode = themeMode, onSelect = vm::setThemeMode)
-                Spacer(Modifier.height(8.dp))
-                Hint("Zero-Blur Clear Liquid Glass — warna hanya di latar aurora, seluruh panel kaca jernih.")
-            }
-
-            // ------------------------------------------------------------------ 2. Storage & Telemetry (Pure Colorless Glass)
-            GlassCard(Modifier.fillMaxWidth()) {
-                SectionLabel("Storage & Telemetry")
-                Spacer(Modifier.height(10.dp))
-
-                val clearStatBrush = remember(isDark) {
-                    if (isDark) {
-                        Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.025f))
-                        )
-                    } else {
-                        Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.12f))
-                        )
-                    }
-                }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(clearStatBrush)
-                        .border(1.dp, diagonalGlassBorder(isDark = isDark), RoundedCornerShape(16.dp))
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Total Storage Saved", style = MaterialTheme.typography.labelMedium, color = Glass.TextSecondary)
-                        Spacer(Modifier.height(2.dp))
-                        Text(FileUtils.formatBytes(totalSaved), style = Glass.MonoLarge, color = Glass.TextPrimary)
-                    }
-                    EngravedIconBadge(
-                        icon = Icons.Rounded.Savings,
-                        size = 44.dp,
-                        iconSize = 22.dp,
-                        shape = androidx.compose.foundation.shape.CircleShape
-                    )
-                }
-
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Glass.CardFillSubtle)
-                        .border(1.dp, Glass.Stroke, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.AutoDelete, null, tint = Glass.Cyan, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Temporary Cache", style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
-                        Text(FileUtils.formatBytes(cacheBytes), style = Glass.MonoSmall, color = Glass.TextDim)
-                    }
-                    GlassButton("Clear", primary = false, compact = true, enabled = cacheBytes > 0, onClick = vm::clearCache)
-                }
-
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (permsGranted) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
-                        null,
-                        tint = if (permsGranted) Glass.Emerald else Glass.Amber,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(if (permsGranted) "Media Permission Granted" else "Media Permission Needed", style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
-                        Hint("Used for reading gallery images & saving legacy exports")
-                    }
-                    if (!permsGranted) {
-                        GlassButton("Grant", compact = true, primary = false, onClick = { permLauncher.launch(Permissions.required()) })
-                    }
-                }
 
                 Spacer(Modifier.height(14.dp))
-                SectionLabel("Output Folders")
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    SectionLabel("Tema Background", Modifier.weight(1f))
+                    Text(backdropTheme.label, style = MaterialTheme.typography.labelSmall, color = Glass.Cyan)
+                }
                 Spacer(Modifier.height(8.dp))
-                val folders = listOf(
-                    "Images, Mockups & Collages" to Storage.folderPath(OutputKind.IMAGE),
-                    "PDF Page Exports" to Storage.folderPath(OutputKind.IMAGE, "PDF_Export"),
-                    "PDF & Word Documents" to Storage.folderPath(OutputKind.DOCUMENT)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    folders.forEach { (label, path) ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Glass.CardFillSubtle)
-                                .border(1.dp, Glass.Stroke, RoundedCornerShape(14.dp))
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Rounded.FolderOpen, null, tint = Glass.Cyan, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(label, style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
-                                Text(path, style = Glass.MonoSmall, color = Glass.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalCarouselScroll(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    BackdropTheme.entries.forEach { bg ->
+                        val selected = bg == backdropTheme
+                        val swatchColors = bg.previewColors.map { Color(it) }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.clickable {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                vm.setBackdropTheme(bg)
                             }
-                            GlassButton("Open", primary = false, compact = true, onClick = { Actions.openFolder(ctx, path) })
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(Brush.linearGradient(swatchColors))
+                                    .border(
+                                        width = if (selected) 2.2.dp else 1.dp,
+                                        color = if (selected) Color.White else Glass.Stroke,
+                                        shape = CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (selected) {
+                                    Icon(Icons.Rounded.Check, bg.label, tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                bg.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (selected) Glass.TextPrimary else Glass.TextSecondary
+                            )
                         }
                     }
                 }
+
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Getaran Haptic", style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
+                        Hint("Umpan balik getaran ringan saat mengetuk & menggeser menu")
+                    }
+                    GlassSwitch(checked = hapticsEnabled, onChange = vm::setHapticsEnabled)
+                }
             }
 
-            // ------------------------------------------------------------------ 3. Dual-Engine AI Vault (Groq + Gemini)
-            GlassCard(Modifier.fillMaxWidth()) {
-                SectionLabel("Dual-Engine AI Vault")
-                Spacer(Modifier.height(4.dp))
-                Hint("API keys dienkripsi lokal di perangkat via Android Keystore.")
-                Spacer(Modifier.height(14.dp))
-
+            // 2. Collapsible Accordion: AI Engine & API Keys
+            ExpandableSettingsCard(
+                title = "AI Studio & API Key",
+                subtitle = if (primaryEngine != null) "$headerBadgeText · Auto-Fallback" else "Tambahkan Groq atau Gemini API Key",
+                icon = Icons.Rounded.AutoAwesome,
+                accent = if (primaryEngine == AiEngine.GROQ) Glass.Emerald else Glass.Cyan,
+                expanded = expandedSection == SettingsSection.AI,
+                onToggle = {
+                    expandedSection = if (expandedSection == SettingsSection.AI) null else SettingsSection.AI
+                }
+            ) {
                 SectionLabel("Primary AI Engine")
                 Spacer(Modifier.height(8.dp))
                 ChoiceRow(
@@ -289,10 +282,7 @@ fun SettingsScreen(vm: SettingsViewModel) {
                     label = { it.label },
                     onSelect = vm::setAiPreference
                 )
-                Spacer(Modifier.height(6.dp))
-                Hint("Auto memilih Groq LPU (cepat) saat tersimpan, dan otomatis beralih ke cadangan bila rate-limit.")
-
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
                 ApiKeyVaultSection(
                     title = "1. Groq API Key (Ultra-Fast LPU)",
                     subtitle = "PDF: llama-3.3-70b-versatile · Vision: llama-4-scout-17b",
@@ -308,11 +298,10 @@ fun SettingsScreen(vm: SettingsViewModel) {
                     verifiedUnit = "Groq",
                     accent = Glass.Emerald
                 )
-
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
                 ApiKeyVaultSection(
-                    title = "2. Google Gemini API Key (Backup / Vision)",
-                    subtitle = "Default: gemini-3.8-flash / gemini-3.5-flash-lite",
+                    title = "2. Google Gemini API Key (Backup)",
+                    subtitle = "Default: gemini-3.8-flash",
                     fieldLabel = "Google Gemini API Key",
                     placeholder = "AIza…",
                     keyInput = keyInput,
@@ -325,167 +314,246 @@ fun SettingsScreen(vm: SettingsViewModel) {
                     verifiedUnit = "Gemini",
                     accent = Glass.Cyan
                 )
-
                 Spacer(Modifier.height(14.dp))
-                SectionLabel("Gemini Model Selector")
-                Spacer(Modifier.height(8.dp))
+                SectionLabel("Gemini Model")
+                Spacer(Modifier.height(6.dp))
                 ModelDropdownSelector(selectedModel = model, onSelectModel = vm::setModel)
+            }
 
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Glass.CardFillSubtle)
-                        .border(1.dp, Glass.Stroke, RoundedCornerShape(14.dp))
-                        .clickable { showGuideSheet = true }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            // Quick 1-Tap API Key Tutorial Row (compact, always easy to find)
+            GlassCard(
+                Modifier.fillMaxWidth(),
+                onClick = { showGuideSheet = true },
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     EngravedIconBadge(
                         icon = Icons.Rounded.TipsAndUpdates,
                         accent = Glass.Cyan,
                         size = 36.dp,
                         iconSize = 18.dp,
-                        shape = RoundedCornerShape(10.dp)
+                        shape = CircleShape
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Cara Mendapatkan API Key Gratis?", style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
-                        Hint("Panduan cepat daftar Groq & Gemini + link langsung")
+                        Hint("Panduan cepat daftar Groq & Gemini")
                     }
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Open guide", tint = Glass.TextSecondary, modifier = Modifier.size(20.dp))
                 }
             }
 
-            // ------------------------------------------------------------------ 4. Default Export Preferences
-            GlassCard(Modifier.fillMaxWidth()) {
-                SectionLabel("Default Export Preferences")
-                Spacer(Modifier.height(10.dp))
-                LabeledSlider(
-                    label = "Default Image Compression Quality",
-                    valueText = "$defaultQuality%",
-                    value = defaultQuality.toFloat(),
-                    range = 10f..95f,
-                    onChange = { vm.setDefaultQuality(it.toInt()) }
-                )
-                SectionLabel("Default PDF Page Size")
+            // 3. Collapsible Accordion: Storage, Cache & Output Folders
+            ExpandableSettingsCard(
+                title = "Penyimpanan & Cache",
+                subtitle = "Hemat ${FileUtils.formatBytes(totalSaved)} · Cache ${FileUtils.formatBytes(cacheBytes)}",
+                icon = Icons.Rounded.Savings,
+                accent = Glass.Emerald,
+                expanded = expandedSection == SettingsSection.STORAGE,
+                onToggle = {
+                    expandedSection = if (expandedSection == SettingsSection.STORAGE) null else SettingsSection.STORAGE
+                },
+                trailingAction = if (cacheBytes > 0L) {
+                    {
+                        GlassButton("Clear", primary = false, compact = true, onClick = vm::clearCache)
+                    }
+                } else null
+            ) {
+                SectionLabel("STORAGE & TELEMETRY")
                 Spacer(Modifier.height(8.dp))
-                ChoiceRow(PdfPageMode.entries, defaultPdfMode, { it.label }, onSelect = vm::setDefaultPdfPageMode)
-                Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Auto-Strip EXIF Metadata", style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
-                        Hint("Removes GPS & device metadata by default")
+                    Icon(
+                        if (permsGranted) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
+                        null,
+                        tint = if (permsGranted) Glass.Emerald else Glass.Amber,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (permsGranted) "Izin Media Aktif" else "Izin Media Diperlukan",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Glass.TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!permsGranted) {
+                        GlassButton("Izinkan", compact = true, primary = false, onClick = { permLauncher.launch(Permissions.required()) })
                     }
-                    GlassSwitch(autoStripExif, vm::setAutoStripExif)
                 }
                 Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Open / Share Action Sheet", style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
-                        Hint("Show quick actions automatically after export")
-                    }
-                    GlassSwitch(autoShow, vm::setAutoShow)
-                }
-            }
-
-            // ------------------------------------------------------------------ 5. Export History
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Export History (${history.size})", Modifier.weight(1f))
-                if (history.isNotEmpty()) {
-                    GlassButton("Clear List", icon = Icons.Rounded.DeleteSweep, primary = false, compact = true, onClick = vm::clearHistory)
-                }
-            }
-
-            if (history.isEmpty()) {
-                GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
-                    Text("No exports yet", style = MaterialTheme.typography.titleMedium, color = Glass.TextPrimary)
-                    Spacer(Modifier.height(4.dp))
-                    Hint("Files created in Media Lab or PDF Suite appear here for quick access.")
-                }
-            } else {
-                history.forEach { f ->
-                    GlassCard(Modifier.fillMaxWidth(), onClick = { Actions.open(ctx, f) }, contentPadding = PaddingValues(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (f.isImage) {
-                                UriImage(f.uri, Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)), maxDim = 180)
-                            } else {
-                                EngravedIconBadge(
-                                    icon = if (f.isZip) Icons.Rounded.FolderZip else Icons.Rounded.Description,
-                                    accent = if (f.isZip) Glass.Indigo else Glass.Cyan,
-                                    size = 42.dp,
-                                    iconSize = 20.dp,
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
+                val folders = listOf(
+                    "Gambar, Mockup & Kolase" to Storage.folderPath(OutputKind.IMAGE),
+                    "Dokumen PDF & Word" to Storage.folderPath(OutputKind.DOCUMENT)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    folders.forEach { (label, path) ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Glass.CardFillSubtle)
+                                .border(1.dp, Glass.Stroke, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.FolderOpen, null, tint = Glass.Cyan, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(f.name, style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${f.tool} · ${FileUtils.formatBytes(f.sizeBytes)}", style = Glass.MonoSmall, color = Glass.Cyan)
-                                Text("${f.folder} · ${FileUtils.formatDate(f.timestamp)}", style = Glass.MonoSmall, color = Glass.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(label, style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
+                                Text(path, style = Glass.MonoSmall, color = Glass.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            GlassIconButton(Icons.AutoMirrored.Rounded.OpenInNew, "Open", { Actions.open(ctx, f) })
-                            GlassIconButton(Icons.Rounded.Share, "Share", { Actions.share(ctx, listOf(f)) }, tint = Glass.Cyan)
-                            GlassIconButton(Icons.Rounded.Delete, "Remove", { vm.forget(f, deleteFile = false) }, tint = Glass.TextDim)
+                            GlassButton("Buka", primary = false, compact = true, onClick = { Actions.openFolder(ctx, path) })
                         }
                     }
                 }
             }
 
-            // ------------------------------------------------------------------ Bug Report & Feature Suggestions
+            // 4. Collapsible Accordion: Default Export Preferences
+            ExpandableSettingsCard(
+                title = "Preferensi Media & PDF",
+                subtitle = "Kualitas $defaultQuality% · ${if (autoStripExif) "EXIF Safe" else "Simpan EXIF"} · ${defaultPdfMode.label}",
+                icon = Icons.Rounded.Tune,
+                accent = Glass.TextPrimary,
+                expanded = expandedSection == SettingsSection.PREFS,
+                onToggle = {
+                    expandedSection = if (expandedSection == SettingsSection.PREFS) null else SettingsSection.PREFS
+                }
+            ) {
+                LabeledSlider(
+                    label = "Kualitas Kompresi Default",
+                    valueText = "$defaultQuality%",
+                    value = defaultQuality.toFloat(),
+                    range = 10f..95f,
+                    onChange = { vm.setDefaultQuality(it.toInt()) }
+                )
+                SectionLabel("Ukuran Halaman PDF Default")
+                Spacer(Modifier.height(6.dp))
+                ChoiceRow(PdfPageMode.entries, defaultPdfMode, { it.label }, onSelect = vm::setDefaultPdfPageMode)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Hapus EXIF Otomatis", style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
+                        Hint("Hapus GPS & detail kamera saat kompresi")
+                    }
+                    GlassSwitch(autoStripExif, vm::setAutoStripExif)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Lembar Aksi Setelah Simpan", style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
+                        Hint("Tampilkan tombol Buka / Bagikan otomatis")
+                    }
+                    GlassSwitch(autoShow, vm::setAutoShow)
+                }
+            }
+
+            // 5. Collapsible Accordion: Export History
+            ExpandableSettingsCard(
+                title = "Riwayat Ekspor",
+                subtitle = if (history.isEmpty()) "Belum ada file yang dibuat" else "${history.size} berkas tersimpan",
+                icon = Icons.Rounded.History,
+                accent = Glass.TextPrimary,
+                expanded = expandedSection == SettingsSection.HISTORY,
+                onToggle = {
+                    expandedSection = if (expandedSection == SettingsSection.HISTORY) null else SettingsSection.HISTORY
+                },
+                trailingAction = if (history.isNotEmpty()) {
+                    {
+                        GlassIconButton(Icons.Rounded.DeleteSweep, "Bersihkan riwayat", vm::clearHistory, framed = true)
+                    }
+                } else null
+            ) {
+                if (history.isEmpty()) {
+                    Hint("File hasil Media Lab atau PDF Suite akan muncul di sini.")
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        history.take(10).forEach { f ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Glass.CardFillSubtle)
+                                    .border(1.dp, Glass.Stroke, RoundedCornerShape(14.dp))
+                                    .clickable { Actions.open(ctx, f) }
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (f.isImage) {
+                                    UriImage(f.uri, Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)), maxDim = 180)
+                                } else {
+                                    EngravedIconBadge(
+                                        icon = if (f.isZip) Icons.Rounded.FolderZip else Icons.Rounded.Description,
+                                        accent = Glass.Cyan,
+                                        size = 38.dp,
+                                        iconSize = 18.dp,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(f.name, style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${f.tool} · ${FileUtils.formatBytes(f.sizeBytes)}", style = Glass.MonoSmall, color = Glass.TextDim, maxLines = 1)
+                                }
+                                GlassIconButton(Icons.Rounded.Share, "Share", { Actions.share(ctx, listOf(f)) }, tint = Glass.Cyan)
+                                GlassIconButton(Icons.Rounded.Delete, "Remove", { vm.forget(f, deleteFile = false) }, tint = Glass.TextDim)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 6. Compact Feedback Row
             GlassCard(
                 Modifier.fillMaxWidth(),
                 accent = Glass.Amber,
                 onClick = { showFeedbackSheet = true },
-                contentPadding = PaddingValues(16.dp)
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     EngravedIconBadge(
                         icon = Icons.Rounded.BugReport,
                         accent = Glass.Amber,
-                        size = 42.dp,
-                        iconSize = 21.dp,
-                        shape = RoundedCornerShape(14.dp)
+                        size = 36.dp,
+                        iconSize = 18.dp,
+                        shape = CircleShape
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Laporkan Bug atau Kirim Saran", style = MaterialTheme.typography.titleMedium, color = Glass.TextPrimary)
-                        Spacer(Modifier.height(2.dp))
-                        Hint("Buka formulir laporan error / ide fitur ke GitHub Issues atau salin cepat")
+                        Text("Laporkan Bug atau Kirim Saran", style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
+                        Hint("Kirim masukan ke GitHub Issues atau salin cepat")
                     }
                     Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Open feedback form", tint = Glass.Amber, modifier = Modifier.size(18.dp))
                 }
             }
 
-            // ------------------------------------------------------------------ 6. About DocPix & Updates
-            GlassCard(Modifier.fillMaxWidth()) {
-                SectionLabel("About DocPix")
-                Spacer(Modifier.height(10.dp))
+            // 7. About DocPix (Showcasing New Stitch Liquid Glass Full-Color Icon)
+            GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val iconShape = RoundedCornerShape(16.dp)
-                    val iconBg = if (Glass.IsDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.36f)
-                    val iconFg = Glass.TextPrimary
                     Box(
                         Modifier
                             .size(54.dp)
                             .clip(iconShape)
-                            .background(iconBg)
                             .border(1.dp, diagonalGlassBorder(isDark = Glass.IsDark, strong = true), iconShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_launcher_monochrome),
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_background),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
                             contentDescription = "DocPix app icon",
-                            tint = iconFg,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    scaleX = 1.46f
-                                    scaleY = 1.46f
+                                    scaleX = 1.44f
+                                    scaleY = 1.44f
                                 }
                         )
                     }
@@ -496,18 +564,14 @@ fun SettingsScreen(vm: SettingsViewModel) {
                             style = MaterialTheme.typography.titleMedium,
                             color = Glass.TextPrimary
                         )
-                        Spacer(Modifier.height(2.dp))
                         Text(
-                            "Editorial Precision · com.mediaforge.studio",
-                            style = Glass.MonoSmall,
+                            "Crystal Clear Liquid Glass · 19-Tool Offline PDF & Media Suite",
+                            style = MaterialTheme.typography.bodySmall,
                             color = Glass.TextDim,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 2
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Hint("Zero-Blur Crystal Clear Liquid Glass · iPhone Scrubbable Navbar · Adaptive & Material You Themed Icon · Hilt DI · ML Kit Document Scanner · Dual-Engine Groq LPU + Gemini 3.8 SSE · Offline Media & 14-Tool PDF Suite.")
                 Spacer(Modifier.height(12.dp))
                 Row(
                     Modifier.fillMaxWidth(),
@@ -543,7 +607,7 @@ fun SettingsScreen(vm: SettingsViewModel) {
 
         LiquidGlassTopHeader(
             title = "DocPix · Settings",
-            subtitle = if (isDark) "Obsidian Aurora Studio" else "Daylight Glass Atelier",
+            subtitle = "${backdropTheme.label} · ${if (isDark) "Dark" else "Light"}",
             hazeState = chromeHaze,
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -568,6 +632,63 @@ fun SettingsScreen(vm: SettingsViewModel) {
 
         if (showFeedbackSheet) {
             FeedbackReportSheet(onDismiss = { showFeedbackSheet = false })
+        }
+    }
+}
+
+@Composable
+private fun ExpandableSettingsCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accent: Color,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    trailingAction: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    GlassCard(
+        Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            EngravedIconBadge(
+                icon = icon,
+                accent = accent,
+                size = 38.dp,
+                iconSize = 19.dp,
+                shape = CircleShape
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = Glass.TextPrimary)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (trailingAction != null) {
+                Spacer(Modifier.width(6.dp))
+                trailingAction()
+            }
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = if (expanded) "Tutup $title" else "Buka $title",
+                tint = Glass.TextSecondary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column(Modifier.padding(top = 14.dp)) {
+                content()
+            }
         }
     }
 }

@@ -2,9 +2,13 @@ package com.mediaforge.studio.ui.screens.media
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Check
@@ -33,24 +40,35 @@ import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FilterFrames
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mediaforge.studio.media.COLLAGE_BACKGROUNDS
 import com.mediaforge.studio.media.CanvasRatio
 import com.mediaforge.studio.media.CollageAspect
+import com.mediaforge.studio.media.CollageCellTransform
 import com.mediaforge.studio.media.CollagePhotoMode
 import com.mediaforge.studio.media.CollageRatioCategory
 import com.mediaforge.studio.media.CollageRenderer
@@ -60,7 +78,6 @@ import com.mediaforge.studio.media.MeshPreset
 import com.mediaforge.studio.media.MockBackground
 import com.mediaforge.studio.media.MockupRenderer
 import com.mediaforge.studio.media.STUDIO_SOLID_PRESETS
-import com.mediaforge.studio.ui.components.BitmapImage
 import com.mediaforge.studio.ui.components.ChoiceRow
 import com.mediaforge.studio.ui.components.EmptyPicker
 import com.mediaforge.studio.ui.components.GlassButton
@@ -75,11 +92,13 @@ import com.mediaforge.studio.ui.components.LabeledSlider
 import com.mediaforge.studio.ui.components.SectionLabel
 import com.mediaforge.studio.ui.components.ToolPage
 import com.mediaforge.studio.ui.components.UriImage
+import com.mediaforge.studio.ui.components.blockParentPagerSwipe
 import com.mediaforge.studio.ui.components.horizontalCarouselScroll
 import com.mediaforge.studio.ui.theme.Glass
 import com.mediaforge.studio.vm.CollageViewModel
 import com.mediaforge.studio.vm.MockupViewModel
 import dev.chrisbanes.haze.HazeState
+import kotlin.math.roundToInt
 
 @Composable
 internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState?) {
@@ -89,6 +108,7 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
     val progress by vm.progress.collectAsState()
     val message by vm.message.collectAsState()
     val (exportW, exportH) = MockupRenderer.outputSize(params.ratio, 1440)
+    val canvasAspect = (params.ratio.w.toFloat() / params.ratio.h.coerceAtLeast(1)).coerceIn(0.56f, 1.9f)
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { u ->
         if (u != null) vm.setProduct(u)
@@ -106,7 +126,7 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
         if (uri == null) {
             EmptyPicker(
                 title = "Pilih Foto / Screenshot",
-                subtitle = "Bingkai perangkat modern rasio 1:1, 4:5, 9:16, atau 16:9",
+                subtitle = "6 bingkai modern (iPhone Island, Laptop Pro, Browser, Tablet), judul promo & cubit/geser langsung",
                 icon = Icons.Rounded.FilterFrames,
                 onClick = { picker.launch("image/*") }
             )
@@ -125,7 +145,7 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        "${params.ratio.w}:${params.ratio.h} • ${exportW}×${exportH} px",
+                        "${params.ratio.w}:${params.ratio.h} • ${(params.scale * 100).roundToInt()}%",
                         style = MaterialTheme.typography.labelSmall,
                         color = Glass.Cyan
                     )
@@ -134,34 +154,83 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(310.dp)
+                        .heightIn(max = 330.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Glass.CardFillSubtle),
+                        .background(Glass.CardFillSubtle)
+                        .blockParentPagerSwipe(),
                     contentAlignment = Alignment.Center
                 ) {
-                    BitmapImage(preview, Modifier.fillMaxSize().padding(8.dp))
+                    Box(
+                        Modifier
+                            .aspectRatio(canvasAspect)
+                            .clip(RoundedCornerShape(12.dp))
+                            .pointerInput(params.ratio) {
+                                detectTransformGestures { _, pan, zoom, _ ->
+                                    if (zoom != 1f || pan != Offset.Zero) {
+                                        val w = size.width.toFloat().coerceAtLeast(1f)
+                                        val h = size.height.toFloat().coerceAtLeast(1f)
+                                        vm.transformMockup(zoom, pan.x / w, pan.y / h)
+                                    }
+                                }
+                            }
+                    ) {
+                        val bmp = preview
+                        if (bmp != null && !bmp.isRecycled) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = "Mockup preview",
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
                 }
-                Spacer(Modifier.height(10.dp))
-                GlassButton(
-                    text = "Ganti Foto / Screenshot",
-                    icon = Icons.Rounded.PhotoLibrary,
-                    primary = false,
-                    compact = true,
-                    onClick = { picker.launch("image/*") },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Spacer(Modifier.height(6.dp))
+                Hint("Cubit 2 jari untuk zoom atau geser 1 jari untuk atur posisi bingkai di canvas.")
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassButton(
+                        text = "Ganti Foto",
+                        icon = Icons.Rounded.PhotoLibrary,
+                        primary = false,
+                        compact = true,
+                        onClick = { picker.launch("image/*") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    GlassButton(
+                        text = "Reset Posisi",
+                        icon = Icons.Rounded.Refresh,
+                        primary = false,
+                        compact = true,
+                        onClick = vm::resetTransform,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
         GlassCard(Modifier.fillMaxWidth()) {
-            SectionLabel("Bingkai Perangkat Modern")
-            Spacer(Modifier.height(6.dp))
-            ChoiceRow(DeviceFrameStyle.entries, params.frameStyle, { it.label }, vm::setFrameStyle)
+            SectionLabel("Bingkai Perangkat (6 Gaya)")
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalCarouselScroll(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DeviceFrameStyle.entries.forEach { style ->
+                    GlassChip(
+                        text = style.label,
+                        selected = params.frameStyle == style,
+                        onClick = { vm.setFrameStyle(style) }
+                    )
+                }
+            }
             Spacer(Modifier.height(6.dp))
             Hint(params.frameStyle.subtitle)
 
             Spacer(Modifier.height(12.dp))
-            SectionLabel("Rasio Ekspor")
+            SectionLabel("Rasio Ekspor (${exportW}×${exportH} px)")
             Spacer(Modifier.height(6.dp))
             ChoiceRow(CanvasRatio.entries, params.ratio, { it.label }, vm::setRatio)
         }
@@ -204,7 +273,7 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Blurred Photo",
+                        "Blurred",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (blurredSelected) Glass.Cyan else Glass.TextSecondary
                     )
@@ -231,7 +300,7 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
             }
 
             Spacer(Modifier.height(14.dp))
-            SectionLabel("Ambient Gradient Halus")
+            SectionLabel("Ambient Gradient (8 Tema)")
             Spacer(Modifier.height(8.dp))
             Row(
                 Modifier
@@ -277,6 +346,34 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
         }
 
         GlassCard(Modifier.fillMaxWidth()) {
+            SectionLabel("Teks Promo & Watermark")
+            Spacer(Modifier.height(8.dp))
+            GlassTextField(
+                value = params.headline,
+                onValueChange = { txt -> vm.update { it.copy(headline = txt.take(42)) } },
+                label = "Judul Promo Atas (Opsional)",
+                placeholder = "mis. DocPix v1.6 · Liquid Glass",
+                singleLine = true
+            )
+            Spacer(Modifier.height(8.dp))
+            GlassTextField(
+                value = params.subtitle,
+                onValueChange = { txt -> vm.update { it.copy(subtitle = txt.take(64)) } },
+                label = "Subjudul Promo (Opsional)",
+                placeholder = "mis. 19 Alat PDF & Media Offline",
+                singleLine = true
+            )
+            Spacer(Modifier.height(8.dp))
+            GlassTextField(
+                value = params.watermark,
+                onValueChange = { txt -> vm.update { it.copy(watermark = txt.take(40)) } },
+                label = "Watermark Bawah (Opsional)",
+                placeholder = "mis. @docpix.app",
+                singleLine = true
+            )
+        }
+
+        GlassCard(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Pantulan Kaca Tipis", style = MaterialTheme.typography.titleMedium, color = Glass.TextPrimary)
@@ -286,7 +383,21 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
             }
             Spacer(Modifier.height(8.dp))
             LabeledSlider(
-                label = "Ukuran / Padding Canvas",
+                label = "Zoom / Skala Bingkai",
+                valueText = "${(params.scale * 100).roundToInt()}%",
+                value = params.scale,
+                range = 0.65f..1.45f,
+                onChange = { v -> vm.update { it.copy(scale = v) } }
+            )
+            LabeledSlider(
+                label = "Kemiringan (Tilt)",
+                valueText = "${params.tiltDegrees.roundToInt()}°",
+                value = params.tiltDegrees,
+                range = -15f..15f,
+                onChange = { v -> vm.update { it.copy(tiltDegrees = v) } }
+            )
+            LabeledSlider(
+                label = "Padding Canvas",
                 valueText = "${(params.padding * 100).toInt()}%",
                 value = params.padding,
                 range = 0.04f..0.30f,
@@ -306,14 +417,6 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
                 range = 0f..1f,
                 onChange = { v -> vm.update { it.copy(shadow = v) } }
             )
-            Spacer(Modifier.height(4.dp))
-            GlassTextField(
-                value = params.watermark,
-                onValueChange = { txt -> vm.update { it.copy(watermark = txt.take(40)) } },
-                label = "Watermark Opsional",
-                placeholder = "mis. @docpix.app",
-                singleLine = true
-            )
         }
 
         GlassButton(
@@ -328,16 +431,28 @@ internal fun MockupTab(vm: MockupViewModel, topPadding: Dp, hazeState: HazeState
 
 @Composable
 internal fun CollageTab(vm: CollageViewModel, topPadding: Dp, hazeState: HazeState?) {
+    val haptics = LocalHapticFeedback.current
     val photos by vm.photos.collectAsState()
     val params by vm.params.collectAsState()
+    val selectedCell by vm.selectedCell.collectAsState()
     val preview by vm.preview.collectAsState()
     val progress by vm.progress.collectAsState()
     val message by vm.message.collectAsState()
     val (exportW, exportH) = CollageRenderer.outputSize(params.aspect, 2160)
+    val collageAspect = (params.aspect.w.toFloat() / params.aspect.h.coerceAtLeast(1)).coerceIn(0.56f, 1.9f)
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isNotEmpty()) vm.setPhotos(uris)
     }
+    val addMorePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) vm.addPhotos(uris)
+    }
+
+    val cellBounds = remember(params.style, params.aspect, params.spacing, params.outerMargin, params.caption, photos.size) {
+        if (photos.size >= 2) CollageRenderer.normalizedCellBounds(params, photos.size) else emptyList()
+    }
+    val activeCellIdx = selectedCell.coerceIn(0, (photos.lastIndex).coerceAtLeast(0))
+    val activeTx = params.cellTransforms[activeCellIdx] ?: CollageCellTransform()
 
     ToolPage(
         title = null,
@@ -350,8 +465,8 @@ internal fun CollageTab(vm: CollageViewModel, topPadding: Dp, hazeState: HazeSta
     ) {
         if (photos.size < 2) {
             EmptyPicker(
-                title = "Pilih 2 hingga 4 Foto",
-                subtitle = if (photos.size == 1) "1 foto dipilih — pilih 2–4 gambar untuk kolase" else "Mendukung rasio Square, Portrait (4:5, 9:16) & Landscape (16:9, 4:3)",
+                title = "Pilih 2 hingga 6 Foto",
+                subtitle = if (photos.size == 1) "1 foto dipilih — pilih 2–6 gambar untuk kolase" else "Cubit, geser & zoom tiap foto langsung di grid • 6 pola kolase",
                 icon = Icons.Rounded.AutoAwesomeMosaic,
                 onClick = { picker.launch("image/*") }
             )
@@ -364,36 +479,147 @@ internal fun CollageTab(vm: CollageViewModel, topPadding: Dp, hazeState: HazeSta
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "${params.aspect.category.label} ${params.aspect.label}",
+                        "${params.aspect.category.label} ${params.aspect.label} · Foto #${activeCellIdx + 1}",
                         style = MaterialTheme.typography.labelLarge,
                         color = Glass.TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        "${exportW}×${exportH} px • ${params.photoMode.label}",
+                        "${exportW}×${exportH} · ${(activeTx.scale * 100).roundToInt()}%",
                         style = MaterialTheme.typography.labelSmall,
                         color = Glass.Cyan
                     )
                 }
                 Spacer(Modifier.height(6.dp))
+
+                // Interactive Pinch-to-Zoom, Drag-to-Pan & Tap-to-Select Collage Canvas
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(300.dp)
+                        .heightIn(max = 330.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Glass.CardFillSubtle),
+                        .background(Glass.CardFillSubtle)
+                        .blockParentPagerSwipe(),
                     contentAlignment = Alignment.Center
                 ) {
-                    BitmapImage(preview, Modifier.fillMaxSize().padding(6.dp))
+                    Box(
+                        Modifier
+                            .aspectRatio(collageAspect)
+                            .clip(RoundedCornerShape(10.dp))
+                            .pointerInput(cellBounds) {
+                                detectTapGestures { offset ->
+                                    val nx = (offset.x / size.width.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                    val ny = (offset.y / size.height.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+                                    val hit = cellBounds.indexOfFirst { r ->
+                                        nx in r.left..r.right && ny in r.top..r.bottom
+                                    }
+                                    if (hit >= 0) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        vm.selectCell(hit)
+                                    }
+                                }
+                            }
+                            .pointerInput(activeCellIdx, cellBounds) {
+                                detectTransformGestures { centroid, pan, zoom, _ ->
+                                    val w = size.width.toFloat().coerceAtLeast(1f)
+                                    val h = size.height.toFloat().coerceAtLeast(1f)
+                                    val nx = (centroid.x / w).coerceIn(0f, 1f)
+                                    val ny = (centroid.y / h).coerceIn(0f, 1f)
+                                    val targetIdx = cellBounds.indexOfFirst { r ->
+                                        nx in r.left..r.right && ny in r.top..r.bottom
+                                    }.takeIf { it >= 0 } ?: activeCellIdx
+                                    val cell = cellBounds.getOrNull(targetIdx)
+                                    val cellW = ((cell?.width() ?: 0.5f) * w).coerceAtLeast(24f)
+                                    val cellH = ((cell?.height() ?: 0.5f) * h).coerceAtLeast(24f)
+                                    if (zoom != 1f || pan != Offset.Zero) {
+                                        vm.transformCell(targetIdx, zoom, pan.x / cellW, pan.y / cellH)
+                                    }
+                                }
+                            }
+                    ) {
+                        val bmp = preview
+                        if (bmp != null && !bmp.isRecycled) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = "Interactive collage preview",
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        // Highlight active selected cell outline cleanly
+                        Canvas(Modifier.fillMaxSize()) {
+                            val sel = cellBounds.getOrNull(activeCellIdx) ?: return@Canvas
+                            val rx = sel.left * size.width
+                            val ry = sel.top * size.height
+                            val rw = (sel.right - sel.left) * size.width
+                            val rh = (sel.bottom - sel.top) * size.height
+                            drawRoundRect(
+                                color = Color(0xFF06B6D4),
+                                topLeft = Offset(rx, ry),
+                                size = Size(rw, rh),
+                                cornerRadius = CornerRadius(10f, 10f),
+                                style = Stroke(width = 3.2f)
+                            )
+                        }
+                    }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(6.dp))
+                Hint("Ketuk sel foto untuk memilih, cubit 2 jari untuk zoom, dan geser 1 jari untuk memposisikan foto.")
+
+                // Manual Zoom, Rotate & Reset controls for the selected grid cell
+                Spacer(Modifier.height(8.dp))
+                LabeledSlider(
+                    label = "Zoom Manual Foto #${activeCellIdx + 1}",
+                    valueText = "${String.format("%.2fx", activeTx.scale)}",
+                    value = activeTx.scale,
+                    range = 1f..4f,
+                    onChange = { s -> vm.setCellScale(activeCellIdx, s) }
+                )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassButton(
+                        text = "Putar 90°",
+                        icon = Icons.AutoMirrored.Rounded.RotateRight,
+                        primary = false,
+                        compact = true,
+                        onClick = { vm.rotateCell(activeCellIdx) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    GlassButton(
+                        text = "Reset #${activeCellIdx + 1}",
+                        icon = Icons.Rounded.Refresh,
+                        primary = false,
+                        compact = true,
+                        onClick = { vm.resetCell(activeCellIdx) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    GlassButton(
+                        text = "Reset Semua",
+                        primary = false,
+                        compact = true,
+                        onClick = vm::resetAllCells
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalCarouselScroll(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     photos.forEachIndexed { index, uri ->
+                        val isSel = index == activeCellIdx
                         Column(
                             Modifier
-                                .weight(1f)
+                                .width(78.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(Glass.CardFillSubtle)
+                                .border(
+                                    width = if (isSel) 1.8.dp else 1.dp,
+                                    color = if (isSel) Glass.Cyan else Glass.Stroke,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .clickable { vm.selectCell(index) }
                                 .padding(4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -401,15 +627,25 @@ internal fun CollageTab(vm: CollageViewModel, topPadding: Dp, hazeState: HazeSta
                                 UriImage(uri, Modifier.fillMaxSize(), maxDim = 220)
                                 Box(
                                     Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(3.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(if (isSel) Color(0xCC06B6D4) else Color.Black.copy(alpha = 0.6f))
+                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                ) {
+                                    Text("${index + 1}", style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold)
+                                }
+                                Box(
+                                    Modifier
                                         .align(Alignment.TopEnd)
                                         .padding(3.dp)
-                                        .size(22.dp)
+                                        .size(20.dp)
                                         .clip(CircleShape)
                                         .background(Color.Black.copy(alpha = 0.65f))
                                         .clickable { vm.remove(index) },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Rounded.Close, "Remove", tint = Color.White, modifier = Modifier.size(13.dp))
+                                    Icon(Icons.Rounded.Close, "Remove", tint = Color.White, modifier = Modifier.size(12.dp))
                                 }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -420,14 +656,26 @@ internal fun CollageTab(vm: CollageViewModel, topPadding: Dp, hazeState: HazeSta
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                GlassButton(
-                    text = "Pilih Ulang Foto (2–4)",
-                    icon = Icons.Rounded.PhotoLibrary,
-                    primary = false,
-                    compact = true,
-                    onClick = { picker.launch("image/*") },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassButton(
+                        text = "Pilih Ulang",
+                        icon = Icons.Rounded.PhotoLibrary,
+                        primary = false,
+                        compact = true,
+                        onClick = { picker.launch("image/*") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (photos.size < 6) {
+                        GlassButton(
+                            text = "Tambah (${photos.size}/6)",
+                            icon = Icons.Rounded.AddPhotoAlternate,
+                            primary = false,
+                            compact = true,
+                            onClick = { addMorePicker.launch("image/*") },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
 
@@ -477,9 +725,22 @@ internal fun CollageTab(vm: CollageViewModel, topPadding: Dp, hazeState: HazeSta
         }
 
         GlassCard(Modifier.fillMaxWidth()) {
-            SectionLabel("Pola Grid")
-            Spacer(Modifier.height(6.dp))
-            ChoiceRow(CollageStyle.entries, params.style, { it.label }, vm::setStyle)
+            SectionLabel("Pola Grid (6 Gaya)")
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalCarouselScroll(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CollageStyle.entries.forEach { style ->
+                    GlassChip(
+                        text = style.label,
+                        selected = params.style == style,
+                        onClick = { vm.setStyle(style) }
+                    )
+                }
+            }
 
             Spacer(Modifier.height(12.dp))
             SectionLabel("Penyesuaian Foto")
@@ -490,11 +751,18 @@ internal fun CollageTab(vm: CollageViewModel, topPadding: Dp, hazeState: HazeSta
 
             Spacer(Modifier.height(12.dp))
             LabeledSlider(
-                label = "Grid Spacing",
+                label = "Jarak Antar Foto (Gutter)",
                 valueText = "${params.spacing.toInt()} px",
                 value = params.spacing,
                 range = 0f..60f,
                 onChange = { v -> vm.update { it.copy(spacing = v) } }
+            )
+            LabeledSlider(
+                label = "Margin Bingkai Luar",
+                valueText = "${params.outerMargin.toInt()} px",
+                value = params.outerMargin,
+                range = 0f..72f,
+                onChange = { v -> vm.update { it.copy(outerMargin = v) } }
             )
             LabeledSlider(
                 label = "Corner Radius",
@@ -504,8 +772,17 @@ internal fun CollageTab(vm: CollageViewModel, topPadding: Dp, hazeState: HazeSta
                 onChange = { v -> vm.update { it.copy(cornerRadius = v) } }
             )
 
-            Spacer(Modifier.height(6.dp))
-            SectionLabel("Warna Bingkai")
+            Spacer(Modifier.height(8.dp))
+            GlassTextField(
+                value = params.caption,
+                onValueChange = { txt -> vm.update { it.copy(caption = txt.take(48)) } },
+                label = "Caption / Judul Bawah (Opsional)",
+                placeholder = "mis. Liburan Bali · Des 2026",
+                singleLine = true
+            )
+
+            Spacer(Modifier.height(12.dp))
+            SectionLabel("Warna Bingkai (10 Warna)")
             Spacer(Modifier.height(8.dp))
             Row(
                 Modifier

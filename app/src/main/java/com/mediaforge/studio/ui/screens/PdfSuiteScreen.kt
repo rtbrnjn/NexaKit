@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -25,16 +26,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.MergeType
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.FilterBAndW
 import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PictureAsPdf
@@ -77,13 +82,17 @@ import com.mediaforge.studio.ui.components.SectionLabel
 import com.mediaforge.studio.ui.components.StatusPill
 import com.mediaforge.studio.ui.components.clearGlassScrollMask
 import com.mediaforge.studio.ui.components.diagonalGlassBorder
+import com.mediaforge.studio.ui.screens.pdf.ComparePdfScreen
 import com.mediaforge.studio.ui.screens.pdf.CompressPdfScreen
+import com.mediaforge.studio.ui.screens.pdf.CropPdfScreen
 import com.mediaforge.studio.ui.screens.pdf.DocumentScannerScreen
 import com.mediaforge.studio.ui.screens.pdf.EditPdfScreen
 import com.mediaforge.studio.ui.screens.pdf.ExtractPdfTextScreen
+import com.mediaforge.studio.ui.screens.pdf.GrayscalePdfScreen
 import com.mediaforge.studio.ui.screens.pdf.ImagesToPdfScreen
 import com.mediaforge.studio.ui.screens.pdf.MergePdfScreen
 import com.mediaforge.studio.ui.screens.pdf.PageNumbersScreen
+import com.mediaforge.studio.ui.screens.pdf.PdfMetadataScreen
 import com.mediaforge.studio.ui.screens.pdf.PdfToDocxScreen
 import com.mediaforge.studio.ui.screens.pdf.PdfToImagesScreen
 import com.mediaforge.studio.ui.screens.pdf.ProtectPdfScreen
@@ -93,13 +102,17 @@ import com.mediaforge.studio.ui.screens.pdf.UnlockPdfScreen
 import com.mediaforge.studio.ui.screens.pdf.VisualPdfEditorScreen
 import com.mediaforge.studio.ui.screens.pdf.WatermarkPdfScreen
 import com.mediaforge.studio.ui.theme.Glass
+import com.mediaforge.studio.vm.ComparePdfViewModel
 import com.mediaforge.studio.vm.CompressPdfViewModel
+import com.mediaforge.studio.vm.CropPdfViewModel
 import com.mediaforge.studio.vm.DocumentScannerViewModel
 import com.mediaforge.studio.vm.EditPdfViewModel
 import com.mediaforge.studio.vm.ExtractPdfTextViewModel
+import com.mediaforge.studio.vm.GrayscalePdfViewModel
 import com.mediaforge.studio.vm.ImagesToPdfViewModel
 import com.mediaforge.studio.vm.MergePdfViewModel
 import com.mediaforge.studio.vm.PageNumbersViewModel
+import com.mediaforge.studio.vm.PdfMetadataViewModel
 import com.mediaforge.studio.vm.PdfSource
 import com.mediaforge.studio.vm.PdfToDocxViewModel
 import com.mediaforge.studio.vm.PdfToImagesViewModel
@@ -145,11 +158,15 @@ enum class PdfTool(
     MERGE("Merge PDFs", "Gabung & atur urutan file", Icons.AutoMirrored.Rounded.MergeType, keywords = listOf("gabung", "satukan", "combine")),
     SPLIT("Split / Extract", "Pisahkan rentang halaman", Icons.Rounded.ContentCut, keywords = listOf("pisah", "potong", "halaman")),
     COMPRESS("Compress PDF", "Kecilkan ukuran tanpa buram", Icons.Rounded.Compress, keywords = listOf("kompres", "kecilkan", "ukuran", "kb")),
-    ROTATE_DELETE("Rotate & Delete", "Putar arah atau hapus halaman", Icons.Rounded.Rotate90DegreesCw, keywords = listOf("putar", "hapus", "rotasi")),
+    ROTATE_DELETE("Urutkan & Putar", "Atur urutan, putar atau hapus halaman", Icons.Rounded.Rotate90DegreesCw, keywords = listOf("urutkan", "reorder", "putar", "hapus", "rotasi", "halaman")),
+    CROP_MARGINS("Crop Margin", "Potong margin putih berlebih PDF", Icons.Rounded.Crop, keywords = listOf("crop", "potong", "margin", "tepi", "rapikan")),
+    GRAYSCALE("PDF Hitam-Putih", "Mode cetak hemat tinta & kontras tinggi", Icons.Rounded.FilterBAndW, keywords = listOf("grayscale", "hitam putih", "bw", "tinta", "cetak", "print")),
     PAGE_NUMBERS("Page Numbers", "Nomor halaman otomatis 1 of N", Icons.Rounded.FormatListNumbered, keywords = listOf("nomor", "halaman", "numbering")),
     WATERMARK("Text Watermark", "Cap teks diagonal transparan", Icons.Rounded.WaterDrop, keywords = listOf("watermark", "cap", "stempel")),
     PROTECT("Protect PDF", "Kunci dokumen dengan sandi", Icons.Rounded.Lock, keywords = listOf("kunci", "password", "sandi", "proteksi")),
-    UNLOCK("Unlock PDF", "Hapus proteksi sandi PDF", Icons.Rounded.LockOpen, keywords = listOf("buka", "password", "sandi", "unlock"));
+    UNLOCK("Unlock PDF", "Hapus proteksi sandi PDF", Icons.Rounded.LockOpen, keywords = listOf("buka", "password", "sandi", "unlock")),
+    COMPARE("Bandingkan 2 PDF", "Deteksi beda teks antar dua versi", Icons.AutoMirrored.Rounded.CompareArrows, keywords = listOf("bandingkan", "compare", "diff", "beda", "revisi")),
+    METADATA("Metadata PDF", "Edit atau hapus info penulis privasi", Icons.Rounded.Info, keywords = listOf("metadata", "properti", "penulis", "author", "privasi", "hapus"));
 
     fun matchesQuery(query: String): Boolean {
         val q = query.trim().lowercase()
@@ -164,8 +181,22 @@ enum class PdfTool(
 private val PdfFeaturedPair = listOf(PdfTool.SCAN_DOCUMENT, PdfTool.EXTRACT_TEXT)
 private val PdfToolCategories = listOf(
     "Convert" to listOf(PdfTool.PDF_TO_WORD, PdfTool.WORD_TO_PDF, PdfTool.IMAGES_TO_PDF, PdfTool.PDF_TO_IMAGES),
-    "Organize & Optimize" to listOf(PdfTool.MERGE, PdfTool.SPLIT, PdfTool.COMPRESS, PdfTool.ROTATE_DELETE),
-    "Annotate & Security" to listOf(PdfTool.PAGE_NUMBERS, PdfTool.WATERMARK, PdfTool.PROTECT, PdfTool.UNLOCK)
+    "Organize & Optimize" to listOf(
+        PdfTool.MERGE,
+        PdfTool.SPLIT,
+        PdfTool.COMPRESS,
+        PdfTool.ROTATE_DELETE,
+        PdfTool.CROP_MARGINS,
+        PdfTool.GRAYSCALE
+    ),
+    "Annotate & Security" to listOf(
+        PdfTool.PAGE_NUMBERS,
+        PdfTool.WATERMARK,
+        PdfTool.PROTECT,
+        PdfTool.UNLOCK,
+        PdfTool.COMPARE,
+        PdfTool.METADATA
+    )
 )
 
 @Composable
@@ -185,8 +216,13 @@ fun PdfSuiteScreen(
     watermarkVm: WatermarkPdfViewModel = viewModel(),
     protectVm: ProtectPdfViewModel = viewModel(),
     unlockVm: UnlockPdfViewModel = viewModel(),
+    cropVm: CropPdfViewModel = viewModel(),
+    grayscaleVm: GrayscalePdfViewModel = viewModel(),
+    compareVm: ComparePdfViewModel = viewModel(),
+    metadataVm: PdfMetadataViewModel = viewModel(),
     requestedTool: PdfTool? = null,
     onToolHandled: () -> Unit = {},
+    resetSignal: Int = 0,
     isTabActive: Boolean = true,
     recentFiles: List<SavedFile> = emptyList(),
     onRemoveRecent: (SavedFile) -> Unit = {},
@@ -199,6 +235,10 @@ fun PdfSuiteScreen(
             activeTool = requestedTool
             onToolHandled()
         }
+    }
+
+    LaunchedEffect(resetSignal) {
+        if (resetSignal > 0) activeTool = null
     }
 
     BackHandler(enabled = isTabActive && activeTool != null) { activeTool = null }
@@ -214,6 +254,7 @@ fun PdfSuiteScreen(
         when (tool) {
             null -> PdfHubGrid(
                 onSelect = { activeTool = it },
+                resetSignal = resetSignal,
                 recentFiles = recentFiles,
                 onRemoveRecent = onRemoveRecent
             )
@@ -232,10 +273,14 @@ fun PdfSuiteScreen(
             PdfTool.SPLIT -> SplitPdfScreen(splitVm, onBack = { activeTool = null })
             PdfTool.COMPRESS -> CompressPdfScreen(compressVm, onBack = { activeTool = null })
             PdfTool.ROTATE_DELETE -> EditPdfScreen(editVm, onBack = { activeTool = null })
+            PdfTool.CROP_MARGINS -> CropPdfScreen(cropVm, onBack = { activeTool = null })
+            PdfTool.GRAYSCALE -> GrayscalePdfScreen(grayscaleVm, onBack = { activeTool = null })
             PdfTool.PAGE_NUMBERS -> PageNumbersScreen(pageNumbersVm, onBack = { activeTool = null })
             PdfTool.WATERMARK -> WatermarkPdfScreen(watermarkVm, onBack = { activeTool = null })
             PdfTool.PROTECT -> ProtectPdfScreen(protectVm, onBack = { activeTool = null })
             PdfTool.UNLOCK -> UnlockPdfScreen(unlockVm, onBack = { activeTool = null })
+            PdfTool.COMPARE -> ComparePdfScreen(compareVm, onBack = { activeTool = null })
+            PdfTool.METADATA -> PdfMetadataScreen(metadataVm, onBack = { activeTool = null })
         }
     }
 }
@@ -243,14 +288,23 @@ fun PdfSuiteScreen(
 @Composable
 private fun PdfHubGrid(
     onSelect: (PdfTool) -> Unit,
+    resetSignal: Int,
     recentFiles: List<SavedFile>,
     onRemoveRecent: (SavedFile) -> Unit
 ) {
     val chromeHaze = LocalHazeState.current
     val isDark = Glass.IsDark
+    val scrollState = rememberScrollState()
     var headerHeightPx by remember { mutableIntStateOf(0) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val topPadding = with(LocalDensity.current) { headerHeightPx.toDp() } + 10.dp
+
+    LaunchedEffect(resetSignal) {
+        if (resetSignal > 0) {
+            searchQuery = ""
+            scrollState.animateScrollTo(0)
+        }
+    }
 
     val filteredTools = remember(searchQuery) {
         if (searchQuery.isBlank()) emptyList()
@@ -262,7 +316,8 @@ private fun PdfHubGrid(
             Modifier
                 .fillMaxSize()
                 .clearGlassScrollMask(topFade = 24.dp, bottomFade = 36.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
                 .padding(top = topPadding, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -376,7 +431,7 @@ private fun PdfHubGrid(
 
         LiquidGlassTopHeader(
             title = "DocPix · PDF Suite",
-            subtitle = "15 Offline Tools · On-Device Only",
+            subtitle = "19 Offline Tools · On-Device Only",
             hazeState = chromeHaze,
             modifier = Modifier
                 .align(Alignment.TopCenter)

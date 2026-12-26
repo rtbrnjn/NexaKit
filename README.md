@@ -6,20 +6,40 @@ Designed around **Zero-Blur Crystal Clear Liquid Glass (iOS 26 Style)** (`#070B1
 
 ---
 
-## Download & Install APK (`v1.6.2`)
+## Download & Install APK (`v1.6.3`)
 
-- **Direct Download (`v1.6.2`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.2/DocPix.apk)
+- **Direct Download (`v1.6.3`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.3/DocPix.apk)
 - **All Releases:** [GitHub Releases](https://github.com/rtbrnjn/NexaKit/releases)
 - **Design System (`DESIGN.md` & Stitch Canvas):** [DocPix UI Upgrade on Stitch Canvas](https://stitch.google.com/projects/16712739461915724172)
 
 ### Panduan Instalasi Cepat
 1. Unduh `DocPix.apk` dari halaman Releases di atas (atau cukup tekan **"Update Sekarang"** langsung dari dalam aplikasi DocPix v1.4.8+ untuk unduh & instalasi otomatis!).
 2. Buka file APK di perangkat Android Anda (Android 8.0 / API 26+). Jika diminta, izinkan *Install from unknown sources*.
-3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.6.1** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
+3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.6.2** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
 
 ---
 
-## What's New in v1.6.2 ("Readable Update Dialog, Rich Markdown Notes, Auto-Delete Installer APK & AI Chat Bar Fix")
+## What's New in v1.6.3 ("Real PDF Text Editor 2.0, 19 PDF Tools, Stitch Liquid Glass Icon, Pinch/Zoom Collage, Mockup Pro & Simplified Settings")
+- **Ikon Aplikasi Modern Liquid Glass Baru (Google Stitch Canvas):** Ikon Adaptif (`108dp` Vector Cosmic Aurora + Crystal Clear Document/Photo Prism) & Material You Monochrome dirancang selaras dengan UI Liquid Glass di dalam aplikasi, ditampilkan penuh warna di **About DocPix**.
+- **Real Edit Teks PDF 2.0 (`Edit PDF`):**
+  - Ketuk langsung teks yang sudah ada di dalam PDF (ekstraksi `TextPosition` PDFBox + fallback ML Kit OCR otomatis untuk PDF scan) untuk **mengubah isi teks atau menghapus teks asli** dengan penutup warna kertas otomatis!
+  - Kontrol tipografi lengkap untuk teks editan maupun teks baru: pilihan **Font (`Sans / Helvetica`, `Serif / Times`, `Mono / Courier`)**, **Slider Ukuran (`8–48 pt`)**, toggle **Bold** & **Italic**, 6 warna tinta, **Stempel Cepat** (*Tanggal Hari Ini, Disetujui, LUNAS, RAHASIA*), ketuk ulang teks untuk edit kapan saja, **Slider Ketebalan Garis (`1–24 pt`)**, **Simpan & Tempel TTD**, dan tombol silang (`X`) untuk menutup file PDF terpilih.
+- **19 Alat PDF Offline (+5 Kemampuan Baru):**
+  - **Urutkan, Putar & Hapus Halaman (`Organize`)**: Geser urutan halaman (`←`/`→`), balik urutan, putar 90°, atau hapus halaman.
+  - **Crop Margin PDF**: Potong margin putih berlebih dengan pratinjau langsung dan preset cepat.
+  - **PDF Hitam-Putih (*Grayscale / Hemat Tinta*)**: Konversi cetak hitam-putih kontras tinggi.
+  - **Bandingkan 2 PDF (*Compare PDF*)**: Deteksi baris teks yang ditambah (`+`) dan dihapus (`-`) antar dua versi PDF.
+  - **Metadata PDF**: Lihat, ubah, atau hapus seluruh metadata penulis/XMP (mode privasi).
+- **Media Lab Upgrade — Interactive Collage & Mockup Studio Pro:**
+  - **Collage Grid Interaktif:** Cubit 2 jari (*pinch-to-zoom* `1x–4x`), geser 1 jari (*pan*), ketuk sel untuk memilih, slider zoom manual, putar 90° per foto, dukung hingga **6 foto**, **6 pola grid** (*Grid, Sejajar, Susun, 1 Besar, Mosaik, Polaroid*), caption bawah, margin luar/dalam, dan 10 warna bingkai.
+  - **Mockup Studio Pro:** **6 bingkai perangkat** (*Smartphone, iPhone Dynamic Island, Frameless Glass, Browser Window, Laptop Pro, Tablet*), **8 tema gradient**, cubit/geser langsung di preview, kemiringan (*tilt* `-15°..+15°`), serta **Judul & Subjudul Promo**.
+- **Pengaturan Lebih Sederhana, Tema Background, Toggle Haptic & Reset Navbar:**
+  - **Tampilan Settings Diringkas** dengan menu *accordion* yang bersih agar tidak menumpuk.
+  - **5 Tema Background Aurora** (*Aurora, Sunset, Ocean, Emerald, Minimal*) yang langsung mengubah nuansa seluruh aplikasi sementara seluruh panel kaca tetap bening.
+  - **Sakelar Getaran Haptic** global untuk menyalakan/mematikan haptic di seluruh aplikasi.
+  - **Ketuk Navbar Bawah Selalu Kembali ke Halaman Awal:** Mengetuk tab mana saja di navbar bawah (termasuk tab aktif) otomatis menutup sub-alat dan menggulir ke halaman utama paling atas.
+
+## Highlights in v1.6.2 ("Readable Update Dialog, Rich Markdown Notes, Auto-Delete Installer APK & AI Chat Bar Fix")
 - **Pop-up "Pembaruan Tersedia" Lebih Jelas & Tidak Terlalu Transparan:** Latar dialog pembaruan kini memakai permukaan kaca pekat yang nyaman dibaca (`95%` Dark / `97%` Light) dengan bingkai specular kaca bening sehingga teks catatan rilis tidak tertabrak tampilan di belakangnya.
 - **Format Markdown Asli pada Catatan Rilis:** Judul (`#`/`##`/`###`), teks **tebal** (`**...**`), teks *miring* (`*...*`), tautan, kode inline, dan daftar poin kini dirender rapi dengan tipografi asli tanpa memunculkan karakter bintang (`*`) maupun pagar (`#`) mentah.
 - **Hapus Otomatis File APK Setelah Update Selesai:** Menambahkan receiver `ACTION_MY_PACKAGE_REPLACED` serta pembersih otomatis saat startup, saat versi sudah terbaru, dan saat unduhan dibatalkan untuk menghapus `DocPix-update.apk` (~50 MB) dan file `.part` secara otomatis dari penyimpanan perangkat.

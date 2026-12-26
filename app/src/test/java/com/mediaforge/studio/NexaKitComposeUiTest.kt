@@ -86,10 +86,10 @@ class NexaKitMainNavigationUiTest {
         composeRule.onNodeWithContentDescription("Hapus pencarian").performScrollTo().performClick()
         composeRule.onNodeWithText("HASIL PENCARIAN (1)").assertDoesNotExist()
 
-        // Open Interactive Visual PDF Editor ("Edit PDF") and return cleanly
+        // Open Interactive Visual PDF Editor ("Edit PDF") and verify tapping bottom navbar "PDF Suite" resets to root hub!
         composeRule.onNodeWithText("Edit PDF").performScrollTo().performClick()
         composeRule.onNodeWithText("Pilih File PDF untuk Diedit").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("PDF Suite").performClick()
         composeRule.onNodeWithText("DocPix · PDF Suite").assertIsDisplayed()
 
         composeRule.onNodeWithText("Scan Document").performScrollTo().assertIsDisplayed()
@@ -98,7 +98,11 @@ class NexaKitMainNavigationUiTest {
         composeRule.onNodeWithText("OCR Offline").assertIsDisplayed()
         composeRule.onNodeWithText("CONVERT").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ORGANIZE & OPTIMIZE").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Crop Margin").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("PDF Hitam-Putih").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ANNOTATE & SECURITY").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Bandingkan 2 PDF").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Metadata PDF").performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("Recent Creations").onLast().performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Ekstrak Teks PDF").performScrollTo().performClick()
@@ -138,11 +142,15 @@ class NexaKitMainNavigationUiTest {
         composeRule.onNodeWithContentDescription("AI Vault").performClick()
         composeRule.onNodeWithText("AI History Vault is empty").assertIsDisplayed()
 
-        // 4. Navigate to Settings, verify Storage Telemetry, About DocPix v1.6.2 + Adaptive Icon + Update Checker, API Key Guide & Feedback Sheet
+        // 4. Navigate to Settings, verify simplified collapsible layout, Background Theme, Haptic Toggle, About DocPix v1.6.3 + Stitch Icon, API Guide & Feedback Sheet
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("DocPix · Settings").assertIsDisplayed()
-        composeRule.onNodeWithText("STORAGE & TELEMETRY").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("DocPix v1.6.2 (Build 20)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("TAMPILAN & PENGALAMAN").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("TEMA BACKGROUND").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Getaran Haptic").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("AI Studio & API Key").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Penyimpanan & Cache").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("DocPix v1.6.3 (Build 21)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("DocPix app icon").assertIsDisplayed()
         composeRule.onNodeWithText("Cek Pembaruan").performScrollTo().assertIsDisplayed()
 
@@ -307,12 +315,37 @@ class LiquidGlassComponentsUiTest {
                         frameStyle = frame,
                         background = com.mediaforge.studio.media.MockBackground.BlurredImage,
                         glassReflection = true,
+                        scale = 1.08f,
+                        tiltDegrees = 5f,
+                        headline = "DocPix Studio",
+                        subtitle = "Liquid Glass",
                         watermark = "@docpix"
                     ),
                     outWidth = 320
                 )
                 org.junit.Assert.assertEquals(320, out.width)
                 org.junit.Assert.assertEquals(180, out.height)
+                out.recycle()
+            }
+
+            // Verify all 6 Collage layouts with up to 6 photos & per-cell manual pinch/zoom/pan/rotate
+            val sixPhotos = listOf(src, second, src, second, src, second)
+            com.mediaforge.studio.media.CollageStyle.entries.forEach { style ->
+                val out = com.mediaforge.studio.media.CollageRenderer.render(
+                    photos = sixPhotos,
+                    p = com.mediaforge.studio.media.CollageParams(
+                        style = style,
+                        aspect = com.mediaforge.studio.media.CollageAspect.SQUARE,
+                        photoMode = com.mediaforge.studio.media.CollagePhotoMode.FILL,
+                        caption = "DocPix 6-Grid",
+                        cellTransforms = mapOf(
+                            0 to com.mediaforge.studio.media.CollageCellTransform(scale = 1.8f, offsetX = 0.2f, offsetY = -0.15f, rotationDeg = 90f)
+                        )
+                    ),
+                    outWidth = 320
+                )
+                org.junit.Assert.assertEquals(320, out.width)
+                org.junit.Assert.assertEquals(320, out.height)
                 out.recycle()
             }
 
@@ -448,21 +481,11 @@ class LiquidGlassComponentsUiTest {
     @Test
     fun adaptiveAndMonochromeIconResources_resolveCleanlyWithThemeColors() {
         val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        val res = ctx.resources
-        org.junit.Assert.assertEquals(0xFFF4F6F9.toInt(), res.getColor(R.color.ic_launcher_background, null))
-        org.junit.Assert.assertEquals(0xFF111827.toInt(), res.getColor(R.color.ic_launcher_foreground, null))
+        org.junit.Assert.assertNotNull(androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ic_launcher_background))
         org.junit.Assert.assertNotNull(androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ic_launcher_foreground))
         org.junit.Assert.assertNotNull(androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ic_launcher_monochrome))
         org.junit.Assert.assertNotNull(androidx.core.content.ContextCompat.getDrawable(ctx, R.mipmap.ic_launcher))
         org.junit.Assert.assertNotNull(androidx.core.content.ContextCompat.getDrawable(ctx, R.mipmap.ic_launcher_round))
-
-        val nightConfig = android.content.res.Configuration(res.configuration).apply {
-            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
-                android.content.res.Configuration.UI_MODE_NIGHT_YES
-        }
-        val nightRes = ctx.createConfigurationContext(nightConfig).resources
-        org.junit.Assert.assertEquals(0xFF0E1116.toInt(), nightRes.getColor(R.color.ic_launcher_background, null))
-        org.junit.Assert.assertEquals(0xFFE2E8F0.toInt(), nightRes.getColor(R.color.ic_launcher_foreground, null))
     }
 
     @Test
@@ -686,6 +709,113 @@ class LiquidGlassComponentsUiTest {
         } finally {
             src.delete()
             dst.delete()
+        }
+    }
+
+    @Test
+    fun realPdfTextEditorAndPowerTools_extractEditCropReorderAndStripMetadata() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(ctx)
+
+        val src = java.io.File.createTempFile("docpix_real_edit_", ".pdf").apply { deleteOnExit() }
+        val edited = java.io.File.createTempFile("docpix_real_edited_", ".pdf").apply { deleteOnExit() }
+        val reordered = java.io.File.createTempFile("docpix_reordered_", ".pdf").apply { deleteOnExit() }
+        val cropped = java.io.File.createTempFile("docpix_cropped_", ".pdf").apply { deleteOnExit() }
+        val metaOut = java.io.File.createTempFile("docpix_meta_", ".pdf").apply { deleteOnExit() }
+        val stripped = java.io.File.createTempFile("docpix_stripped_", ".pdf").apply { deleteOnExit() }
+        try {
+            // Create a 2-page PDF with real embedded text on page 1 and page 2
+            com.tom_roush.pdfbox.pdmodel.PDDocument().use { doc ->
+                listOf("Dokumen Lama 2025", "Halaman Kedua Asli").forEach { line ->
+                    val page = com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle.A4)
+                    doc.addPage(page)
+                    com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, page).use { cs ->
+                        cs.beginText()
+                        cs.setFont(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA_BOLD, 16f)
+                        cs.newLineAtOffset(72f, 720f)
+                        cs.showText(line)
+                        cs.endText()
+                    }
+                }
+                doc.save(src)
+            }
+
+            // 1. Extract existing editable text blocks from page 0
+            val blocks = com.mediaforge.studio.pdf.PdfVisualEditorEngine.extractEditableTextBlocks(src, 0)
+            org.junit.Assert.assertTrue("Expected at least 1 detected text block", blocks.isNotEmpty())
+            val firstBlock = blocks.first { it.text.contains("Dokumen Lama 2025") }
+            org.junit.Assert.assertTrue(firstBlock.bold)
+
+            // 2. Replace existing text in-place with Serif Bold Italic 18pt + white cover patch
+            val replacement = com.mediaforge.studio.pdf.PdfTextEdit(
+                pageIndex = 0,
+                x = firstBlock.left,
+                y = firstBlock.top,
+                text = "Dokumen Baru 2026",
+                colorArgb = 0xFF1D4ED8.toInt(),
+                fontSizePt = 18f,
+                fontFamily = com.mediaforge.studio.pdf.PdfFontFamily.SERIF,
+                bold = true,
+                italic = true,
+                sourceBlockId = firstBlock.id,
+                coverLeft = firstBlock.left,
+                coverTop = firstBlock.top,
+                coverRight = firstBlock.right,
+                coverBottom = firstBlock.bottom,
+                coverBgArgb = 0xFFFFFFFF.toInt()
+            )
+            edited.outputStream().use { out ->
+                com.mediaforge.studio.pdf.PdfVisualEditorEngine.applyEdits(src, listOf(replacement), out)
+            }
+            com.tom_roush.pdfbox.pdmodel.PDDocument.load(edited).use { outDoc ->
+                val text = com.tom_roush.pdfbox.text.PDFTextStripper().apply {
+                    suppressDuplicateOverlappingText = false
+                }.getText(outDoc)
+                org.junit.Assert.assertTrue("Replacement text must exist in edited PDF, got: $text", text.contains("Dokumen Baru 2026"))
+            }
+
+            // 3. Reorder pages [1, 0] and rotate original page 0 by 90°
+            reordered.outputStream().use { out ->
+                com.mediaforge.studio.pdf.PdfPowerTools.organizePages(src, listOf(1, 0), mapOf(0 to 90), out)
+            }
+            com.tom_roush.pdfbox.pdmodel.PDDocument.load(reordered).use { doc ->
+                org.junit.Assert.assertEquals(2, doc.numberOfPages)
+                org.junit.Assert.assertEquals(0, doc.getPage(0).rotation)
+                org.junit.Assert.assertEquals(90, doc.getPage(1).rotation)
+                val firstPageText = com.tom_roush.pdfbox.text.PDFTextStripper().apply { startPage = 1; endPage = 1 }.getText(doc)
+                org.junit.Assert.assertTrue("Expected 'Halaman Kedua Asli' on page 1, got: $firstPageText", firstPageText.contains("Halaman Kedua Asli"))
+            }
+
+            // 4. Crop margins 10% all sides
+            cropped.outputStream().use { out ->
+                com.mediaforge.studio.pdf.PdfPowerTools.cropMargins(src, 0.10f, 0.10f, 0.10f, 0.10f, "all", out)
+            }
+            com.tom_roush.pdfbox.pdmodel.PDDocument.load(cropped).use { doc ->
+                val box = doc.getPage(0).cropBox
+                org.junit.Assert.assertEquals(com.tom_roush.pdfbox.pdmodel.common.PDRectangle.A4.width * 0.80f, box.width, 2f)
+            }
+
+            // 5. Write & Strip PDF Metadata
+            metaOut.outputStream().use { out ->
+                com.mediaforge.studio.pdf.PdfPowerTools.writeMetadata(
+                    src,
+                    com.mediaforge.studio.pdf.PdfMetadataInfo(title = "Kontrak Kerja", author = "DocPix"),
+                    clearAll = false,
+                    out = out
+                )
+            }
+            val readBack = com.mediaforge.studio.pdf.PdfPowerTools.readMetadata(metaOut)
+            org.junit.Assert.assertEquals("Kontrak Kerja", readBack.title)
+            org.junit.Assert.assertEquals("DocPix", readBack.author)
+
+            stripped.outputStream().use { out ->
+                com.mediaforge.studio.pdf.PdfPowerTools.writeMetadata(metaOut, readBack, clearAll = true, out = out)
+            }
+            val cleaned = com.mediaforge.studio.pdf.PdfPowerTools.readMetadata(stripped)
+            org.junit.Assert.assertEquals("", cleaned.title)
+            org.junit.Assert.assertEquals("", cleaned.author)
+        } finally {
+            listOf(src, edited, reordered, cropped, metaOut, stripped).forEach { it.delete() }
         }
     }
 }

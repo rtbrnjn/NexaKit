@@ -57,6 +57,19 @@ enum class ThemeMode(val label: String) {
     DARK("Dark")
 }
 
+/** Ambient multi-point aurora background themes (only background carries color; all glass stays crystal clear). */
+enum class BackdropTheme(
+    val label: String,
+    val subtitle: String,
+    val previewColors: List<Long>
+) {
+    AURORA("Aurora", "Cyan · Cobalt · Violet", listOf(0xFF06B6D4, 0xFF2563EB, 0xFF7C3AED, 0xFF10B981)),
+    SUNSET("Sunset", "Coral · Amber · Magenta", listOf(0xFFF59E0B, 0xFFFB7185, 0xFFEC4899, 0xFF6366F1)),
+    OCEAN("Ocean", "Arctic Teal · Deep Azure", listOf(0xFF14B8A6, 0xFF0284C7, 0xFF38BDF8, 0xFF1D4ED8)),
+    EMERALD("Emerald", "Forest Mint · Jade Glow", listOf(0xFF10B981, 0xFF059669, 0xFF2DD4BF, 0xFF84CC16)),
+    MONOCHROME("Minimal", "Obsidian · Silver Mist", listOf(0xFF94A3B8, 0xFF64748B, 0xFFCBD5E1, 0xFF475569))
+}
+
 /** Stores encrypted Gemini & Groq API keys in EncryptedSharedPreferences (AES-256, Keystore-backed master key). */
 class SecureKeyStore(private val context: Context) {
     private val prefs: SharedPreferences by lazy { open() }
@@ -102,6 +115,13 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) {
         val raw = prefs[THEME_MODE] ?: ThemeMode.SYSTEM.name
         runCatching { ThemeMode.valueOf(raw) }.getOrDefault(ThemeMode.SYSTEM)
     }
+
+    val backdropTheme: Flow<BackdropTheme> = ds.data.map { prefs ->
+        val raw = prefs[BACKDROP_THEME] ?: BackdropTheme.AURORA.name
+        runCatching { BackdropTheme.valueOf(raw) }.getOrDefault(BackdropTheme.AURORA)
+    }
+
+    val hapticsEnabled: Flow<Boolean> = ds.data.map { it[HAPTICS_ENABLED] ?: true }
 
     val aiPreference: Flow<AiPreference> = ds.data.map { prefs ->
         val raw = prefs[AI_PREFERENCE] ?: AiPreference.AUTO.name
@@ -164,6 +184,8 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) {
     }
 
     suspend fun setThemeMode(mode: ThemeMode) { ds.edit { it[THEME_MODE] = mode.name } }
+    suspend fun setBackdropTheme(theme: BackdropTheme) { ds.edit { it[BACKDROP_THEME] = theme.name } }
+    suspend fun setHapticsEnabled(enabled: Boolean) { ds.edit { it[HAPTICS_ENABLED] = enabled } }
     suspend fun setAiPreference(pref: AiPreference) { ds.edit { it[AI_PREFERENCE] = pref.name } }
     suspend fun setModel(model: String) { ds.edit { it[MODEL] = model } }
     suspend fun setAutoShowResults(v: Boolean) { ds.edit { it[AUTO_SHEET] = v } }
@@ -180,6 +202,8 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) {
 
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val BACKDROP_THEME = stringPreferencesKey("backdrop_theme")
+        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val AI_PREFERENCE = stringPreferencesKey("ai_preference")
         val MODEL = stringPreferencesKey("gemini_model")
         val AUTO_SHEET = booleanPreferencesKey("auto_show_results")

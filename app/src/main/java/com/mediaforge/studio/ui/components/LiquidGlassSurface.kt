@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mediaforge.studio.data.BackdropTheme
 import com.mediaforge.studio.ui.theme.Glass
 import dev.chrisbanes.haze.HazeState
 
@@ -73,6 +74,30 @@ val LocalHazeState = compositionLocalOf<HazeState?> { null }
 
 /** Retained for compatibility. */
 val LocalBackdropHazeState = compositionLocalOf<HazeState?> { null }
+
+/** Active ambient aurora backdrop theme provided at app root. */
+val LocalBackdropTheme = compositionLocalOf { BackdropTheme.AURORA }
+
+/** High-legibility frosted glass dialog container (95% Dark / 97% Light) with specular crystal rim. */
+@Composable
+fun Modifier.readableGlassDialog(shape: Shape = RoundedCornerShape(28.dp)): Modifier {
+    val isDark = Glass.IsDark
+    val dialogBg = if (isDark) Color(0xF20D1422) else Color(0xF7F5F9FF)
+    val dialogSheen = remember(isDark) {
+        if (isDark) {
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent))
+        } else {
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent))
+        }
+    }
+    val dialogBorder = diagonalGlassBorder(isDark = isDark, strong = true)
+    return this
+        .clip(shape)
+        .background(dialogBg)
+        .background(dialogSheen)
+        .topGlassSpecularHighlight(isDark = isDark, strong = true)
+        .border(1.dp, dialogBorder, shape)
+}
 
 /** Clean translucent sheet background for dialogs & modal sheets (no blur, readable over any content). */
 @Composable
@@ -232,20 +257,97 @@ fun LiquidGlassBackdrop(
     modifier: Modifier = Modifier,
     backdropHaze: HazeState? = LocalBackdropHazeState.current,
     chromeHaze: HazeState? = LocalHazeState.current,
+    backdropTheme: BackdropTheme = LocalBackdropTheme.current,
     content: @Composable BoxScope.() -> Unit
 ) {
     val isDark = Glass.IsDark
 
-    val baseTop = if (isDark) Color(0xFF070B14) else Color(0xFFEAF2FB)
-    val baseMid = if (isDark) Color(0xFF070B14) else Color(0xFFEAF2FB)
-    val baseBot = if (isDark) Color(0xFF050810) else Color(0xFFE4EEF9)
+    val (baseTop, baseMid, baseBot) = when (backdropTheme) {
+        BackdropTheme.AURORA -> if (isDark) Triple(Color(0xFF070B14), Color(0xFF070B14), Color(0xFF050810))
+        else Triple(Color(0xFFEAF2FB), Color(0xFFEAF2FB), Color(0xFFE4EEF9))
+        BackdropTheme.SUNSET -> if (isDark) Triple(Color(0xFF120912), Color(0xFF0E0814), Color(0xFF080510))
+        else Triple(Color(0xFFFFF1F2), Color(0xFFFFF5F0), Color(0xFFFAEBF5))
+        BackdropTheme.OCEAN -> if (isDark) Triple(Color(0xFF040D18), Color(0xFF051120), Color(0xFF030A14))
+        else Triple(Color(0xFFE6F4FA), Color(0xFFE8F6FC), Color(0xFFDFEFF8))
+        BackdropTheme.EMERALD -> if (isDark) Triple(Color(0xFF04120E), Color(0xFF051411), Color(0xFF030C0A))
+        else Triple(Color(0xFFE9F8F2), Color(0xFFECFBF4), Color(0xFFE2F5EE))
+        BackdropTheme.MONOCHROME -> if (isDark) Triple(Color(0xFF090B10), Color(0xFF0B0E14), Color(0xFF06080C))
+        else Triple(Color(0xFFF1F5F9), Color(0xFFEEF2F6), Color(0xFFE6ECF2))
+    }
 
     // Color lives EXCLUSIVELY in this vivid static aurora canvas so every colorless 0px-blur glass layer refracts it.
-    val orb1 = if (isDark) Color(0xFF06B6D4).copy(alpha = 0.30f) else Color(0xFF38BDF8).copy(alpha = 0.36f)
-    val orb2 = if (isDark) Color(0xFF2563EB).copy(alpha = 0.36f) else Color(0xFF34D399).copy(alpha = 0.30f)
-    val orb3 = if (isDark) Color(0xFF7C3AED).copy(alpha = 0.28f) else Color(0xFFA78BFA).copy(alpha = 0.32f)
-    val orb4 = if (isDark) Color(0xFF10B981).copy(alpha = 0.22f) else Color(0xFF38BDF8).copy(alpha = 0.30f)
-    val orb5 = if (isDark) Color(0xFF2563EB).copy(alpha = 0.26f) else Color(0xFF818CF8).copy(alpha = 0.28f)
+    val orbs: List<Color> = when (backdropTheme) {
+        BackdropTheme.AURORA -> if (isDark) listOf(
+            Color(0xFF06B6D4).copy(alpha = 0.30f),
+            Color(0xFF2563EB).copy(alpha = 0.36f),
+            Color(0xFF7C3AED).copy(alpha = 0.28f),
+            Color(0xFF10B981).copy(alpha = 0.22f),
+            Color(0xFF2563EB).copy(alpha = 0.26f)
+        ) else listOf(
+            Color(0xFF38BDF8).copy(alpha = 0.36f),
+            Color(0xFF34D399).copy(alpha = 0.30f),
+            Color(0xFFA78BFA).copy(alpha = 0.32f),
+            Color(0xFF38BDF8).copy(alpha = 0.30f),
+            Color(0xFF818CF8).copy(alpha = 0.28f)
+        )
+        BackdropTheme.SUNSET -> if (isDark) listOf(
+            Color(0xFFF59E0B).copy(alpha = 0.28f),
+            Color(0xFFEC4899).copy(alpha = 0.34f),
+            Color(0xFF7C3AED).copy(alpha = 0.30f),
+            Color(0xFFFB7185).copy(alpha = 0.26f),
+            Color(0xFF6366F1).copy(alpha = 0.28f)
+        ) else listOf(
+            Color(0xFFFBBF24).copy(alpha = 0.34f),
+            Color(0xFFFB7185).copy(alpha = 0.32f),
+            Color(0xFFF472B6).copy(alpha = 0.30f),
+            Color(0xFFFDA4AF).copy(alpha = 0.32f),
+            Color(0xFFA78BFA).copy(alpha = 0.28f)
+        )
+        BackdropTheme.OCEAN -> if (isDark) listOf(
+            Color(0xFF14B8A6).copy(alpha = 0.32f),
+            Color(0xFF0284C7).copy(alpha = 0.38f),
+            Color(0xFF38BDF8).copy(alpha = 0.28f),
+            Color(0xFF0EA5E9).copy(alpha = 0.26f),
+            Color(0xFF1D4ED8).copy(alpha = 0.32f)
+        ) else listOf(
+            Color(0xFF2DD4BF).copy(alpha = 0.34f),
+            Color(0xFF38BDF8).copy(alpha = 0.36f),
+            Color(0xFF60A5FA).copy(alpha = 0.32f),
+            Color(0xFF34D399).copy(alpha = 0.28f),
+            Color(0xFF38BDF8).copy(alpha = 0.30f)
+        )
+        BackdropTheme.EMERALD -> if (isDark) listOf(
+            Color(0xFF10B981).copy(alpha = 0.34f),
+            Color(0xFF14B8A6).copy(alpha = 0.32f),
+            Color(0xFF059669).copy(alpha = 0.30f),
+            Color(0xFF84CC16).copy(alpha = 0.20f),
+            Color(0xFF06B6D4).copy(alpha = 0.26f)
+        ) else listOf(
+            Color(0xFF34D399).copy(alpha = 0.36f),
+            Color(0xFF2DD4BF).copy(alpha = 0.32f),
+            Color(0xFFA3E635).copy(alpha = 0.26f),
+            Color(0xFF6EE7B7).copy(alpha = 0.34f),
+            Color(0xFF38BDF8).copy(alpha = 0.26f)
+        )
+        BackdropTheme.MONOCHROME -> if (isDark) listOf(
+            Color(0xFFCBD5E1).copy(alpha = 0.16f),
+            Color(0xFF94A3B8).copy(alpha = 0.18f),
+            Color(0xFF64748B).copy(alpha = 0.16f),
+            Color(0xFFE2E8F0).copy(alpha = 0.12f),
+            Color(0xFF94A3B8).copy(alpha = 0.15f)
+        ) else listOf(
+            Color(0xFF94A3B8).copy(alpha = 0.22f),
+            Color(0xFFCBD5E1).copy(alpha = 0.30f),
+            Color(0xFF64748B).copy(alpha = 0.16f),
+            Color(0xFF94A3B8).copy(alpha = 0.20f),
+            Color(0xFFCBD5E1).copy(alpha = 0.26f)
+        )
+    }
+    val orb1 = orbs[0]
+    val orb2 = orbs[1]
+    val orb3 = orbs[2]
+    val orb4 = orbs[3]
+    val orb5 = orbs[4]
     val dotColor = if (isDark) Color.White.copy(alpha = 0.075f) else Color(0xFF0F172A).copy(alpha = 0.075f)
 
     Box(modifier.fillMaxSize()) {

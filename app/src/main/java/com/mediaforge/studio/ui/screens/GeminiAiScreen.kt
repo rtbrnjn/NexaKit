@@ -86,6 +86,7 @@ fun GeminiAiScreen(
     onToolHandled: () -> Unit = {},
     requestedShareCopywriter: Boolean = false,
     onShareCopywriterHandled: () -> Unit = {},
+    resetSignal: Int = 0,
     isTabActive: Boolean = true
 ) {
     val online by settingsVm.online.collectAsState()
@@ -116,6 +117,13 @@ fun GeminiAiScreen(
         if (requestedShareCopywriter) {
             overlayView = AiOverlayView.COPYWRITER
             onShareCopywriterHandled()
+        }
+    }
+
+    LaunchedEffect(resetSignal) {
+        if (resetSignal > 0) {
+            overlayView = AiOverlayView.NONE
+            active = AiTool.PDF_CHAT
         }
     }
 

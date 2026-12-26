@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
@@ -64,16 +66,23 @@ import dev.chrisbanes.haze.HazeState
 internal fun MediaUploadWelcome(
     topPadding: Dp,
     hazeState: HazeState?,
+    resetSignal: Int = 0,
     onPickPhotos: () -> Unit,
     onScanDocument: () -> Unit = {},
     recentFiles: List<SavedFile> = emptyList(),
     onRemoveRecent: (SavedFile) -> Unit = {}
 ) {
+    val scrollState = rememberScrollState()
+    LaunchedEffect(resetSignal) {
+        if (resetSignal > 0) scrollState.animateScrollTo(0)
+    }
+
     Column(
         Modifier
             .fillMaxSize()
             .clearGlassScrollMask(topFade = 24.dp, bottomFade = 36.dp)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
+            .navigationBarsPadding()
             .padding(horizontal = 16.dp)
             .padding(top = topPadding + 12.dp, bottom = 120.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -167,17 +176,24 @@ internal fun MediaActionChooser(
     uris: List<Uri>,
     topPadding: Dp,
     hazeState: HazeState?,
+    resetSignal: Int = 0,
     onSelectTool: (MediaTool) -> Unit,
     onPickNewPhotos: () -> Unit,
     onReset: () -> Unit,
     recentFiles: List<SavedFile> = emptyList(),
     onRemoveRecent: (SavedFile) -> Unit = {}
 ) {
+    val scrollState = rememberScrollState()
+    LaunchedEffect(resetSignal) {
+        if (resetSignal > 0) scrollState.animateScrollTo(0)
+    }
+
     Column(
         Modifier
             .fillMaxSize()
             .clearGlassScrollMask(topFade = 24.dp, bottomFade = 36.dp)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
+            .navigationBarsPadding()
             .padding(horizontal = 16.dp)
             .padding(top = topPadding, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -242,9 +258,9 @@ internal fun MediaActionChooser(
         MediaActionRowCard(
             title = "Clean Grid Collage",
             subtitle = if (uris.size >= 2) {
-                "Susun ${uris.size.coerceAtMost(4)} foto menjadi kolase PNG tajam 2160px"
+                "Susun ${uris.size.coerceAtMost(6)} foto · cubit, geser & zoom tiap foto"
             } else {
-                "Butuh 2–4 foto · tambah foto di dalam editor Kolase"
+                "Butuh 2–6 foto · tambah foto di dalam editor Kolase"
             },
             icon = Icons.Rounded.AutoAwesomeMosaic,
             onClick = { onSelectTool(MediaTool.COLLAGE) }

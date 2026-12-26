@@ -63,8 +63,10 @@ enum class CanvasRatio(val label: String, val w: Int, val h: Int) {
 
 enum class DeviceFrameStyle(val label: String, val subtitle: String) {
     FLAT_SMARTPHONE("Smartphone", "Bezel tipis & punch-hole modern"),
+    DYNAMIC_ISLAND("iPhone Island", "Bingkai titanium & Dynamic Island"),
     FRAMELESS_GLASS("Frameless Glass", "Bingkai kaca Liquid Glass tipis"),
     BROWSER_WINDOW("Browser Window", "Frame jendela desktop minimalis"),
+    LAPTOP_STUDIO("Laptop Pro", "Layar laptop modern & bodi aluminium"),
     TABLET("Tablet", "Bingkai tablet proporsional")
 }
 
@@ -100,6 +102,36 @@ enum class MeshPreset(val label: String, internal val base: Int, internal val li
             Blob(0.20f, 0.10f, 0.90f, 0x99475569.toInt()),
             Blob(0.90f, 0.90f, 0.80f, 0xCC1E293B.toInt())
         )
+    ),
+    COSMOS_AURORA(
+        "Aurora", 0xFF070B14.toInt(), false,
+        listOf(
+            Blob(0.16f, 0.16f, 0.80f, 0x9906B6D4.toInt()),
+            Blob(0.86f, 0.22f, 0.85f, 0x992563EB.toInt()),
+            Blob(0.50f, 0.82f, 0.85f, 0x807C3AED.toInt())
+        )
+    ),
+    SUNSET_CORAL(
+        "Sunset", 0xFF160B18.toInt(), false,
+        listOf(
+            Blob(0.18f, 0.20f, 0.85f, 0x99F59E0B.toInt()),
+            Blob(0.84f, 0.78f, 0.90f, 0x99EC4899.toInt()),
+            Blob(0.76f, 0.14f, 0.70f, 0x776366F1.toInt())
+        )
+    ),
+    OCEAN_BREEZE(
+        "Ocean", 0xFF04111E.toInt(), false,
+        listOf(
+            Blob(0.16f, 0.18f, 0.85f, 0x9914B8A6.toInt()),
+            Blob(0.86f, 0.84f, 0.90f, 0x990284C7.toInt())
+        )
+    ),
+    EMERALD_GLASS(
+        "Emerald", 0xFF051410.toInt(), false,
+        listOf(
+            Blob(0.20f, 0.15f, 0.85f, 0x9910B981.toInt()),
+            Blob(0.84f, 0.86f, 0.85f, 0x802DD4BF.toInt())
+        )
     )
 }
 
@@ -127,7 +159,7 @@ sealed interface MockBackground {
 data class MockupParams(
     val ratio: CanvasRatio = CanvasRatio.SQUARE,
     val frameStyle: DeviceFrameStyle = DeviceFrameStyle.FLAT_SMARTPHONE,
-    val background: MockBackground = MockBackground.Solid(0xFF0B0E13.toInt()),
+    val background: MockBackground = MockBackground.Mesh(MeshPreset.COSMOS_AURORA),
     /** 0..100, in px of a 1080-wide canvas. */
     val cornerRadius: Float = 44f,
     /** 0..1 */
@@ -135,7 +167,15 @@ data class MockupParams(
     /** Fraction of shortest canvas dimension, 0.04..0.30 */
     val padding: Float = 0.12f,
     val glassReflection: Boolean = true,
-    val watermark: String = ""
+    val watermark: String = "",
+    /** Interactive zoom scale (`0.65f..1.45f`), pan (`-0.28f..0.28f`), and tilt (`-15°..+15°`). */
+    val scale: Float = 1f,
+    val offsetX: Float = 0f,
+    val offsetY: Float = 0f,
+    val tiltDegrees: Float = 0f,
+    /** Optional promotional headline & subtitle rendered crisply above the device frame. */
+    val headline: String = "",
+    val subtitle: String = ""
 )
 
 object MockupRenderer {
@@ -151,21 +191,46 @@ object MockupRenderer {
         val bgIsLight = drawBackground(c, product, p.background, w, h)
 
         val pad = p.padding * min(w, h)
-        val avail = RectF(pad, pad, w - pad, h - pad)
+        val hasTitle = p.headline.isNotBlank() || p.subtitle.isNotBlank()
+        val headerReserve = if (hasTitle) {
+            var r = h * 0.095f
+            if (p.headline.isNotBlank() && p.subtitle.isNotBlank()) r += h * 0.045f
+            r
+        } else 0f
+
+        if (hasTitle) {
+            drawPromoHeader(c, p.headline, p.subtitle, w, h, pad, bgIsLight, s)
+        }
+
+        val avail = RectF(pad, pad + headerReserve, w - pad, h - pad)
         if (avail.width() < 24f || avail.height() < 24f) return out
 
         val cornerR = p.cornerRadius * s
+
+        c.save()
+        val fcx = avail.centerX() + p.offsetX.coerceIn(-0.32f, 0.32f) * w
+        val fcy = avail.centerY() + p.offsetY.coerceIn(-0.32f, 0.32f) * h
+        c.translate(fcx, fcy)
+        if (p.tiltDegrees != 0f) c.rotate(p.tiltDegrees.coerceIn(-18f, 18f))
+        val sc = p.scale.coerceIn(0.60f, 1.50f)
+        if (sc != 1f) c.scale(sc, sc)
+        c.translate(-avail.centerX(), -avail.centerY())
 
         when (p.frameStyle) {
             DeviceFrameStyle.FRAMELESS_GLASS ->
                 drawFramelessGlass(c, product, avail, cornerR, p, bgIsLight, s)
             DeviceFrameStyle.FLAT_SMARTPHONE ->
-                drawFlatSmartphone(c, product, avail, cornerR, p, s)
+                drawFlatSmartphone(c, product, avail, cornerR, p, s, dynamicIsland = false)
+            DeviceFrameStyle.DYNAMIC_ISLAND ->
+                drawFlatSmartphone(c, product, avail, cornerR, p, s, dynamicIsland = true)
             DeviceFrameStyle.BROWSER_WINDOW ->
                 drawBrowserWindow(c, product, avail, cornerR, p, bgIsLight, s)
+            DeviceFrameStyle.LAPTOP_STUDIO ->
+                drawLaptopFrame(c, product, avail, cornerR, p, s)
             DeviceFrameStyle.TABLET ->
                 drawTabletFrame(c, product, avail, cornerR, p, s)
         }
+        c.restore()
 
         if (p.watermark.isNotBlank()) {
             val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -221,7 +286,8 @@ object MockupRenderer {
         avail: RectF,
         cornerR: Float,
         p: MockupParams,
-        s: Float
+        s: Float,
+        dynamicIsland: Boolean = false
     ) {
         val rawAspect = product.width.toFloat() / product.height.coerceAtLeast(1)
         val screenAspect = rawAspect.coerceIn(0.45f, 0.72f)
@@ -282,18 +348,28 @@ object MockupRenderer {
 
         if (p.glassReflection) drawGlassReflection(c, screenBox, innerR)
 
-        // Punch-hole camera & minimal home bar inside screen
-        val camR = max(5f * s, screenBox.width() * 0.022f)
-        val camY = screenBox.top + camR * 1.9f
-        c.drawCircle(screenBox.centerX(), camY, camR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(8, 10, 14) })
-        c.drawCircle(
-            screenBox.centerX(), camY, camR * 0.52f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(32, 44, 62) }
-        )
-        c.drawCircle(
-            screenBox.centerX() - camR * 0.25f, camY - camR * 0.25f, camR * 0.18f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(115, 255, 255, 255) }
-        )
+        // Punch-hole camera or Dynamic Island pill + minimal home bar inside screen
+        if (dynamicIsland) {
+            val pillW = screenBox.width() * 0.29f
+            val pillH = max(12f * s, screenBox.width() * 0.068f)
+            val pillTop = screenBox.top + pillH * 0.52f
+            val pillRect = RectF(screenBox.centerX() - pillW / 2f, pillTop, screenBox.centerX() + pillW / 2f, pillTop + pillH)
+            c.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(6, 8, 12) })
+            val lensR = pillH * 0.24f
+            c.drawCircle(pillRect.right - pillH * 0.55f, pillRect.centerY(), lensR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(30, 44, 68) })
+        } else {
+            val camR = max(5f * s, screenBox.width() * 0.022f)
+            val camY = screenBox.top + camR * 1.9f
+            c.drawCircle(screenBox.centerX(), camY, camR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(8, 10, 14) })
+            c.drawCircle(
+                screenBox.centerX(), camY, camR * 0.52f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(32, 44, 62) }
+            )
+            c.drawCircle(
+                screenBox.centerX() - camR * 0.25f, camY - camR * 0.25f, camR * 0.18f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(115, 255, 255, 255) }
+            )
+        }
 
         val homeW = screenBox.width() * 0.28f
         val homeH = max(3f * s, screenBox.height() * 0.006f)
@@ -381,6 +457,92 @@ object MockupRenderer {
                 strokeWidth = bezel
                 color = if (bgIsLight) Color.argb(55, 15, 23, 42) else Color.argb(72, 255, 255, 255)
             }
+        )
+    }
+
+    private fun drawPromoHeader(
+        c: Canvas,
+        headline: String,
+        subtitle: String,
+        w: Int,
+        h: Int,
+        pad: Float,
+        bgIsLight: Boolean,
+        s: Float
+    ) {
+        val baseY = max(pad * 0.72f, h * 0.068f)
+        if (headline.isNotBlank()) {
+            val hp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textSize = min(w, h) * 0.048f
+                color = if (bgIsLight) Color.rgb(11, 19, 36) else Color.WHITE
+                setShadowLayer(8f * s, 0f, 2f * s, if (bgIsLight) Color.argb(30, 255, 255, 255) else Color.argb(110, 0, 0, 0))
+            }
+            c.drawText(headline.trim(), w / 2f, baseY + hp.textSize * 0.7f, hp)
+        }
+        if (subtitle.isNotBlank()) {
+            val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+                textSize = min(w, h) * 0.026f
+                color = if (bgIsLight) Color.argb(190, 40, 53, 72) else Color.argb(210, 226, 232, 240)
+            }
+            val subY = if (headline.isNotBlank()) baseY + min(w, h) * 0.072f else baseY + sp.textSize
+            c.drawText(subtitle.trim(), w / 2f, subY, sp)
+        }
+    }
+
+    private fun drawLaptopFrame(
+        c: Canvas,
+        product: Bitmap,
+        avail: RectF,
+        cornerR: Float,
+        p: MockupParams,
+        s: Float
+    ) {
+        val baseH = max(18f * s, avail.height() * 0.048f)
+        val screenAvail = RectF(avail.left + avail.width() * 0.07f, avail.top, avail.right - avail.width() * 0.07f, avail.bottom - baseH)
+        val screenAspect = (product.width.toFloat() / product.height.coerceAtLeast(1)).coerceIn(1.30f, 1.85f)
+        val screenBox = fitAspectRect(screenAspect, screenAvail)
+        val bezel = max(12f * s, screenBox.width() * 0.024f)
+        val lidOuter = RectF(screenBox.left - bezel, screenBox.top - bezel, screenBox.right + bezel, screenBox.bottom + bezel * 0.9f)
+        val lidR = min(cornerR, bezel * 1.9f).coerceAtLeast(14f * s)
+
+        val baseOverhang = lidOuter.width() * 0.08f
+        val deckRect = RectF(lidOuter.left - baseOverhang, lidOuter.bottom - 2f * s, lidOuter.right + baseOverhang, lidOuter.bottom + baseH)
+        drawDropShadow(c, deckRect, baseH * 0.5f, p.shadow, s)
+        drawDropShadow(c, lidOuter, lidR, p.shadow * 0.7f, s)
+
+        // Screen lid chassis
+        val lidPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(lidOuter.left, lidOuter.top, lidOuter.right, lidOuter.bottom, Color.rgb(30, 36, 48), Color.rgb(14, 18, 26), Shader.TileMode.CLAMP)
+        }
+        val lidRadii = floatArrayOf(lidR, lidR, lidR, lidR, 4f * s, 4f * s, 4f * s, 4f * s)
+        c.drawPath(Path().apply { addRoundRect(lidOuter, lidRadii, Path.Direction.CW) }, lidPaint)
+        c.drawPath(
+            Path().apply { addRoundRect(lidOuter, lidRadii, Path.Direction.CW) },
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = max(1.5f, 2f * s); color = Color.argb(95, 226, 232, 240) }
+        )
+
+        // Screen content
+        c.drawRoundedBitmap(product, centerCropRect(product.width, product.height, screenBox), screenBox, max(4f * s, lidR * 0.35f))
+        if (p.glassReflection) drawGlassReflection(c, screenBox, max(4f * s, lidR * 0.35f))
+
+        // Tiny webcam dot
+        c.drawCircle(lidOuter.centerX(), lidOuter.top + bezel * 0.5f, max(2.5f * s, bezel * 0.16f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(68, 80, 102) })
+
+        // Sleek brushed aluminum lower deck + thumb notch
+        val deckPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(deckRect.left, deckRect.top, deckRect.right, deckRect.top, intArrayOf(Color.rgb(148, 163, 184), Color.rgb(226, 232, 240), Color.rgb(148, 163, 184)), null, Shader.TileMode.CLAMP)
+        }
+        val deckRadii = floatArrayOf(3f * s, 3f * s, 3f * s, 3f * s, baseH * 0.55f, baseH * 0.55f, baseH * 0.55f, baseH * 0.55f)
+        c.drawPath(Path().apply { addRoundRect(deckRect, deckRadii, Path.Direction.CW) }, deckPaint)
+        val notchW = deckRect.width() * 0.14f
+        c.drawRoundRect(
+            RectF(deckRect.centerX() - notchW / 2f, deckRect.top, deckRect.centerX() + notchW / 2f, deckRect.top + baseH * 0.36f),
+            baseH * 0.18f, baseH * 0.18f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(90, 15, 23, 42) }
         )
     }
 
