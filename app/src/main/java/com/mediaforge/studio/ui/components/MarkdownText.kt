@@ -72,7 +72,12 @@ fun parseMarkdownToAnnotatedString(
             return@forEachIndexed
         }
 
-        // Heading (# / ## / ###)
+        // Horizontal rule (--- / *** / ___)
+        if (HORIZONTAL_RULE_REGEX.matches(trimmed)) {
+            return@forEachIndexed
+        }
+
+        // Heading (# .. ######)
         val headingMatch = HEADING_REGEX.matchEntire(trimmed)
         if (headingMatch != null) {
             val level = headingMatch.groupValues[1].length
@@ -81,9 +86,9 @@ fun parseMarkdownToAnnotatedString(
                 SpanStyle(
                     fontWeight = FontWeight.Bold,
                     fontSize = when (level) {
-                        1 -> 16.5.sp
-                        2 -> 15.5.sp
-                        else -> 14.5.sp
+                        1 -> 16.sp
+                        2 -> 15.sp
+                        else -> 14.sp
                     }
                 )
             )
@@ -163,6 +168,22 @@ private fun AnnotatedString.Builder.appendInlineMarkdown(
             }
         }
 
+        // 1b. Markdown link: [label](url) -> render clean styled label
+        if (ch == '[') {
+            val closeBracket = text.indexOf(']', i + 1)
+            if (closeBracket > i + 1 && closeBracket + 1 < n && text[closeBracket + 1] == '(') {
+                val closeParen = text.indexOf(')', closeBracket + 2)
+                if (closeParen > closeBracket + 2) {
+                    val label = text.substring(i + 1, closeBracket)
+                    pushStyle(SpanStyle(color = codeColor, fontWeight = FontWeight.Medium))
+                    appendInlineMarkdown(label, codeBg, codeColor)
+                    pop()
+                    i = closeParen + 1
+                    continue
+                }
+            }
+        }
+
         // 2. Bold + Italic: ***text***
         if (ch == '*' && i + 2 < n && text[i + 1] == '*' && text[i + 2] == '*') {
             val close = text.indexOf("***", i + 3)
@@ -238,7 +259,8 @@ private fun findClosingSingleStar(text: String, start: Int): Int {
     return -1
 }
 
-private val HEADING_REGEX = Regex("""^(#{1,3})\s+(.+)$""")
+private val HEADING_REGEX = Regex("""^(#{1,6})\s+(.+)$""")
+private val HORIZONTAL_RULE_REGEX = Regex("""^([-*_])\1{2,}$""")
 private val BULLET_REGEX = Regex("""^(\s*)[-*•]\s+(.+)$""")
 private val NUMBERED_REGEX = Regex("""^(\s*)(\d+[.)])\s+(.+)$""")
 

@@ -266,6 +266,7 @@ class SettingsViewModel @Inject constructor(
                     _updateStatus.value = "Tersedia pembaruan ${res.info.tagName}."
                 }
                 is UpdateCheckResult.UpToDate -> {
+                    cleanupObsoleteUpdateApks(forceDeleteAll = true)
                     if (userInitiated) {
                         _updateStatus.value = "Sudah versi terbaru (v${res.currentVersion})."
                     }
@@ -328,6 +329,21 @@ class SettingsViewModel @Inject constructor(
         updateDownloadJob?.cancel()
         updateDownloadJob = null
         _updateDownloadState.value = UpdateDownloadState.Idle
+        cleanupObsoleteUpdateApks(forceDeleteAll = true)
+    }
+
+    /** Purges downloaded update APKs / partial downloads after installation or cancellation. */
+    fun cleanupObsoleteUpdateApks(forceDeleteAll: Boolean = false) {
+        if (!forceDeleteAll && _updateDownloadState.value is UpdateDownloadState.Downloading) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val freed = UpdateChecker.cleanupUpdateArtifacts(
+                context = getApplication(),
+                forceDeleteAll = forceDeleteAll
+            )
+            if (freed > 0L) {
+                _cacheBytes.value = FileUtils.cacheSizeBytes(getApplication())
+            }
+        }
     }
 
     fun onInstallPermissionReturned(granted: Boolean) {

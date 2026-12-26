@@ -138,11 +138,11 @@ class NexaKitMainNavigationUiTest {
         composeRule.onNodeWithContentDescription("AI Vault").performClick()
         composeRule.onNodeWithText("AI History Vault is empty").assertIsDisplayed()
 
-        // 4. Navigate to Settings, verify Storage Telemetry, About DocPix v1.6.1 + Adaptive Icon + Update Checker, API Key Guide & Feedback Sheet
+        // 4. Navigate to Settings, verify Storage Telemetry, About DocPix v1.6.2 + Adaptive Icon + Update Checker, API Key Guide & Feedback Sheet
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("DocPix · Settings").assertIsDisplayed()
         composeRule.onNodeWithText("STORAGE & TELEMETRY").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("DocPix v1.6.1 (Build 19)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("DocPix v1.6.2 (Build 20)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("DocPix app icon").assertIsDisplayed()
         composeRule.onNodeWithText("Cek Pembaruan").performScrollTo().assertIsDisplayed()
 
@@ -467,16 +467,25 @@ class LiquidGlassComponentsUiTest {
 
     @Test
     fun markdownText_rendersFormattedAiReplyWithoutRawMarkdownSymbols() {
+        val sample = "## Judul Rilis\n#### Subjudul\n**Ringkasan Utama**\n- Proses *cepat* dan `offline` lihat [DocPix](https://example.com)\n---"
+        val parsed = com.mediaforge.studio.ui.components.parseMarkdownToAnnotatedString(sample)
+        org.junit.Assert.assertFalse("Must not contain raw #", parsed.text.contains("#"))
+        org.junit.Assert.assertFalse("Must not contain raw *", parsed.text.contains("*"))
+        org.junit.Assert.assertFalse("Must not contain raw ---", parsed.text.contains("---"))
+        org.junit.Assert.assertFalse("Must not contain raw URL", parsed.text.contains("https://"))
+        org.junit.Assert.assertTrue("Must contain bold span", parsed.spanStyles.any { it.item.fontWeight == androidx.compose.ui.text.font.FontWeight.Bold })
+        org.junit.Assert.assertTrue("Must contain italic span", parsed.spanStyles.any { it.item.fontStyle == androidx.compose.ui.text.font.FontStyle.Italic })
+
         composeRule.setContent {
             MediaForgeTheme(themeMode = ThemeMode.DARK) {
-                com.mediaforge.studio.ui.components.MarkdownText(
-                    text = "**Ringkasan Utama**\n- Proses *cepat* dan `offline`"
-                )
+                com.mediaforge.studio.ui.components.MarkdownText(text = sample)
             }
         }
+        composeRule.onNodeWithText("Judul Rilis", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Ringkasan Utama", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("•  Proses cepat dan  offline ", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("•  Proses cepat dan  offline  lihat DocPix", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("**", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("##", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -515,12 +524,12 @@ class LiquidGlassComponentsUiTest {
             org.junit.Assert.assertEquals("package:${ctx.packageName}", permIntent.data.toString())
 
             val sampleUpdate = com.mediaforge.studio.data.AppUpdateInfo(
-                tagName = "v1.4.9",
-                versionName = "1.4.9",
-                title = "DocPix v1.4.9",
-                releaseNotes = "- In-app APK updater",
-                htmlUrl = "https://github.com/rtbrnjn/NexaKit/releases/tag/v1.4.9",
-                apkDownloadUrl = "https://github.com/rtbrnjn/NexaKit/releases/download/v1.4.9/DocPix.apk"
+                tagName = "v1.6.2",
+                versionName = "1.6.2",
+                title = "DocPix v1.6.2",
+                releaseNotes = "## Pembaruan Utama\n### 1. Fitur Baru\n- **Edit PDF** *offline* dan [panduan](https://example.com)\n---",
+                htmlUrl = "https://github.com/rtbrnjn/NexaKit/releases/tag/v1.6.2",
+                apkDownloadUrl = "https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.2/DocPix.apk"
             )
             var state by mutableStateOf<com.mediaforge.studio.data.UpdateDownloadState>(
                 com.mediaforge.studio.data.UpdateDownloadState.Idle
@@ -548,6 +557,13 @@ class LiquidGlassComponentsUiTest {
             }
 
             composeRule.onNodeWithText("Pembaruan Tersedia").assertIsDisplayed()
+            // Markdown release notes render formatted without raw #, **, *, or --- characters
+            composeRule.onNodeWithText("Pembaruan Utama", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("Edit PDF", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("###", substring = true).assertDoesNotExist()
+            composeRule.onNodeWithText("**", substring = true).assertDoesNotExist()
+            composeRule.onNodeWithText("---", substring = true).assertDoesNotExist()
+
             composeRule.onNodeWithText("Update Sekarang").performClick()
             org.junit.Assert.assertTrue(downloadTriggered)
 
@@ -558,6 +574,18 @@ class LiquidGlassComponentsUiTest {
             state = com.mediaforge.studio.data.UpdateDownloadState.ReadyToInstall(apkFile)
             composeRule.onNodeWithText("Unduhan Selesai (100%)").assertIsDisplayed()
             composeRule.onNodeWithText("Pasang Sekarang").assertIsDisplayed()
+
+            // Verify post-update cleanup removes both downloaded APK and .part files cleanly
+            val partFile = java.io.File(apkFile.parentFile, "${apkFile.name}.part").apply {
+                writeBytes(ByteArray(256))
+            }
+            val freed = com.mediaforge.studio.data.UpdateChecker.cleanupUpdateArtifacts(
+                context = ctx,
+                forceDeleteAll = true
+            )
+            org.junit.Assert.assertTrue("Expected freed bytes >= 264, got $freed", freed >= 264L)
+            org.junit.Assert.assertFalse("Update APK must be deleted after update", apkFile.exists())
+            org.junit.Assert.assertFalse("Partial APK must be deleted after update", partFile.exists())
         } finally {
             apkFile.delete()
         }

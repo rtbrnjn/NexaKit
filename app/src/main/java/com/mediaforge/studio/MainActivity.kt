@@ -277,6 +277,7 @@ private fun MediaForgeRoot(
         if (!alreadyAsked && !Permissions.granted(ctx)) {
             permLauncher.launch(Permissions.required())
         }
+        settingsVm.cleanupObsoleteUpdateApks()
         settingsVm.checkForUpdates(userInitiated = false)
     }
 

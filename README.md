@@ -6,20 +6,26 @@ Designed around **Zero-Blur Crystal Clear Liquid Glass (iOS 26 Style)** (`#070B1
 
 ---
 
-## Download & Install APK (`v1.6.1`)
+## Download & Install APK (`v1.6.2`)
 
-- **Direct Download (`v1.6.1`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.1/DocPix.apk)
+- **Direct Download (`v1.6.2`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.2/DocPix.apk)
 - **All Releases:** [GitHub Releases](https://github.com/rtbrnjn/NexaKit/releases)
 - **Design System (`DESIGN.md` & Stitch Canvas):** [DocPix UI Upgrade on Stitch Canvas](https://stitch.google.com/projects/16712739461915724172)
 
 ### Panduan Instalasi Cepat
 1. Unduh `DocPix.apk` dari halaman Releases di atas (atau cukup tekan **"Update Sekarang"** langsung dari dalam aplikasi DocPix v1.4.8+ untuk unduh & instalasi otomatis!).
 2. Buka file APK di perangkat Android Anda (Android 8.0 / API 26+). Jika diminta, izinkan *Install from unknown sources*.
-3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.6.0** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
+3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.6.1** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
 
 ---
 
-## What's New in v1.6.1 ("Interactive Visual PDF Editor, PDF Quick Search & Auto Target-KB Compressor")
+## What's New in v1.6.2 ("Readable Update Dialog, Rich Markdown Notes, Auto-Delete Installer APK & AI Chat Bar Fix")
+- **Pop-up "Pembaruan Tersedia" Lebih Jelas & Tidak Terlalu Transparan:** Latar dialog pembaruan kini memakai permukaan kaca pekat yang nyaman dibaca (`95%` Dark / `97%` Light) dengan bingkai specular kaca bening sehingga teks catatan rilis tidak tertabrak tampilan di belakangnya.
+- **Format Markdown Asli pada Catatan Rilis:** Judul (`#`/`##`/`###`), teks **tebal** (`**...**`), teks *miring* (`*...*`), tautan, kode inline, dan daftar poin kini dirender rapi dengan tipografi asli tanpa memunculkan karakter bintang (`*`) maupun pagar (`#`) mentah.
+- **Hapus Otomatis File APK Setelah Update Selesai:** Menambahkan receiver `ACTION_MY_PACKAGE_REPLACED` serta pembersih otomatis saat startup, saat versi sudah terbaru, dan saat unduhan dibatalkan untuk menghapus `DocPix-update.apk` (~50 MB) dan file `.part` secara otomatis dari penyimpanan perangkat.
+- **Posisi Kolom Chat AI Studio Diangkat Lebih Nyaman:** Menambahkan *navigation bar + IME union insets* pada tab **Chat & Tanya PDF** sehingga bilah input chat selalu melayang rapi di atas Floating Bottom Navbar (tidak lagi tenggelam terlalu ke bawah atau menabrak navbar pada HP dengan tombol navigasi).
+
+## Highlights in v1.6.1 ("Interactive Visual PDF Editor, PDF Quick Search & Auto Target-KB Compressor")
 - **Fitur Baru — Interactive Visual PDF Editor (`Edit PDF` · 15 Offline PDF Tools):**
   - Edit halaman PDF langsung di perangkat 100% offline dengan 5 alat visual di atas pratinjau halaman asli: **Coret / TTD** (tanda tangan & coretan jari halus), **Teks** (ketuk halaman untuk menambah teks & geser bebas posisinya), **Stabilo** (highlight kuning transparan), **Tipe-X** (tutup typo dengan kotak putih lalu timpa teks baru), dan **Sensor / Redact** (blok hitam permanen untuk NIK/rekening).
   - Dilengkapi navigasi antar-halaman (`< Hal X / N >`), **Undo / Redo**, **Bersihkan Halaman**, pilihan warna tinta & ketebalan, serta burn-in permanen ke file PDF via PDFBox (mendukung rotasi halaman 0°/90°/180°/270°).

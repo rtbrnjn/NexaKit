@@ -41,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -55,9 +57,10 @@ import com.mediaforge.studio.data.AppUpdateInfo
 import com.mediaforge.studio.data.UpdateDownloadState
 import com.mediaforge.studio.ui.components.GlassButton
 import com.mediaforge.studio.ui.components.Hint
+import com.mediaforge.studio.ui.components.MarkdownText
 import com.mediaforge.studio.ui.components.SectionLabel
-import com.mediaforge.studio.ui.components.liquidGlassChrome
-import com.mediaforge.studio.ui.components.plainGlassSheetColor
+import com.mediaforge.studio.ui.components.diagonalGlassBorder
+import com.mediaforge.studio.ui.components.topGlassSpecularHighlight
 import com.mediaforge.studio.ui.theme.Glass
 
 @Composable
@@ -118,17 +121,31 @@ fun AppUpdateDialog(
             dismissOnClickOutside = !isDownloading
         )
     ) {
+        val isDark = Glass.IsDark
+        val dialogBg = if (isDark) Color(0xF20D1422) else Color(0xF7F5F9FF)
+        val dialogSheen = remember(isDark) {
+            if (isDark) {
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.06f), Color.Transparent)
+                )
+            } else {
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.45f), Color.Transparent)
+                )
+            }
+        }
+        val dialogBorder = diagonalGlassBorder(isDark = isDark, strong = true)
+        val notesBoxBg = if (isDark) Color(0xE6152033) else Color(0xF2FFFFFF)
+
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .liquidGlassChrome(
-                    shape = shape,
-                    blurRadius = 16.dp,
-                    shadowElevation = 20.dp,
-                    tintColor = plainGlassSheetColor(),
-                    strongBorder = true
-                )
+                .clip(shape)
+                .background(dialogBg)
+                .background(dialogSheen)
+                .topGlassSpecularHighlight(isDark = isDark, strong = true)
+                .border(1.dp, dialogBorder, shape)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -179,19 +196,19 @@ fun AppUpdateDialog(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 190.dp)
+                    .heightIn(max = 220.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Glass.CardFill)
+                    .background(notesBoxBg)
                     .border(1.dp, Glass.Stroke, RoundedCornerShape(16.dp))
                     .verticalScroll(rememberScrollState())
                     .padding(14.dp)
             ) {
                 SectionLabel("Catatan Rilis")
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    update.releaseNotes,
+                MarkdownText(
+                    text = update.releaseNotes,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Glass.TextSecondary
+                    color = Glass.TextPrimary
                 )
             }
 
@@ -324,7 +341,7 @@ fun AppUpdateDialog(
                             fontWeight = FontWeight.SemiBold,
                             color = Glass.TextPrimary
                         )
-                        Hint("Ukuran: ${FileUtils.formatBytes(downloadState.apkFile.length())} • Data & API Key tersimpan tetap aman.")
+                        Hint("Ukuran: ${FileUtils.formatBytes(downloadState.apkFile.length())} • File APK akan dihapus otomatis setelah pemasangan selesai.")
                     }
 
                     Row(

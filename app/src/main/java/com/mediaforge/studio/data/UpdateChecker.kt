@@ -1,6 +1,10 @@
 package com.mediaforge.studio.data
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Environment
+import androidx.core.content.pm.PackageInfoCompat
 import com.mediaforge.studio.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -210,6 +214,70 @@ class UpdateChecker @Inject constructor() {
             val dir = File(context.cacheDir, "updates").apply { mkdirs() }
             return File(dir, UPDATE_APK_FILENAME)
         }
+
+        private const val STALE_APK_AGE_MS = 24L * 60L * 60L * 1000L
+
+        /**
+         * Deletes downloaded update APKs and `.part` temp files once they are no longer needed:
+         * - When [forceDeleteAll] is `true` (e.g. `ACTION_MY_PACKAGE_REPLACED`, app already `UpToDate`,
+         *   or user cancelled download), removes all installer artifacts unconditionally.
+         * - Otherwise (startup safety-net), deletes any `.part` temp file, corrupt/unreadable APK,
+         *   stale APK older than 24h, or APK whose `versionCode <= currentVersionCode` (already installed).
+         * Returns the total number of bytes reclaimed.
+         */
+        fun cleanupUpdateArtifacts(
+            context: Context,
+            currentVersionCode: Long = BuildConfig.VERSION_CODE.toLong(),
+            forceDeleteAll: Boolean = false,
+            nowMs: Long = System.currentTimeMillis()
+        ): Long {
+            var freed = 0L
+            val updatesDir = File(context.cacheDir, "updates")
+            val candidates = ArrayList<File>()
+            if (updatesDir.exists() && updatesDir.isDirectory) {
+                updatesDir.listFiles()?.let { candidates.addAll(it) }
+            }
+            // Also sweep any legacy external-files Downloads update APK if present.
+            runCatching {
+                context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                    ?.listFiles()
+                    ?.filter { it.name.startsWith("DocPix-update", ignoreCase = true) }
+                    ?.let { candidates.addAll(it) }
+            }
+
+            candidates.forEach { file ->
+                if (!file.isFile) return@forEach
+                val lower = file.name.lowercase()
+                val shouldDelete = when {
+                    forceDeleteAll -> true
+                    lower.endsWith(".part") -> true
+                    lower.endsWith(".apk") -> {
+                        val archivedVersion = readApkVersionCode(context, file)
+                        val isStale = (nowMs - file.lastModified()) > STALE_APK_AGE_MS
+                        archivedVersion == null || archivedVersion <= currentVersionCode || isStale
+                    }
+                    else -> false
+                }
+                if (shouldDelete) {
+                    val size = file.length().coerceAtLeast(0L)
+                    if (runCatching { file.delete() }.getOrDefault(false)) {
+                        freed += size
+                    }
+                }
+            }
+            return freed
+        }
+
+        private fun readApkVersionCode(context: Context, apkFile: File): Long? = runCatching {
+            val pm = context.packageManager
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.PackageInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageArchiveInfo(apkFile.absolutePath, 0)
+            }
+            info?.let { PackageInfoCompat.getLongVersionCode(it) }
+        }.getOrNull()
 
         /** Computes integer percentage `0..100`, or `null` when server omits `Content-Length`. */
         fun computeProgressPercent(downloadedBytes: Long, totalBytes: Long): Int? {

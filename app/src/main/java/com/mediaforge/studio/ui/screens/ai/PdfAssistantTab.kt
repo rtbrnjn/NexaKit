@@ -18,11 +18,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -137,10 +139,10 @@ internal fun PdfAssistantTab(
         Column(
             Modifier
                 .fillMaxSize()
-                .imePadding()
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                 .let { if (hazeState != null) it.hazeSource(hazeState, zIndex = 1f) else it }
                 .padding(horizontal = 16.dp)
-                .padding(top = topPadding, bottom = if (imeOpen) 10.dp else 104.dp),
+                .padding(top = topPadding, bottom = if (imeOpen) 12.dp else 102.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             StatusBanner(message, vm::dismissMessage)
