@@ -26,6 +26,7 @@ import com.mediaforge.studio.media.MockBackground
 import com.mediaforge.studio.media.MockupParams
 import com.mediaforge.studio.media.MockupRenderer
 import com.mediaforge.studio.media.OutputFormat
+import com.mediaforge.studio.media.TargetSizePreset
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -122,7 +123,8 @@ class CompressorViewModel @Inject constructor(
 
     fun remove(uri: Uri) = _items.update { list -> list.filterNot { it.uri == uri } }
     fun clear() { _items.value = emptyList() }
-    fun setQuality(q: Int) = _options.update { it.copy(quality = q.coerceIn(10, 95)) }
+    fun setQuality(q: Int) = _options.update { it.copy(quality = q.coerceIn(10, 95), targetPreset = TargetSizePreset.MANUAL) }
+    fun setTargetPreset(preset: TargetSizePreset) = _options.update { it.copy(targetPreset = preset) }
     fun setMaxDimension(d: MaxDimension) = _options.update { it.copy(maxDimension = d) }
     fun setFormat(f: OutputFormat) = _options.update { it.copy(format = f) }
     fun setStripExif(v: Boolean) = _options.update { it.copy(stripExif = v) }

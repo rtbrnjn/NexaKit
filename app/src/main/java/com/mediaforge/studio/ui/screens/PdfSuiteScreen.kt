@@ -27,18 +27,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MergeType
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Rotate90DegreesCw
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +68,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mediaforge.studio.core.SavedFile
 import com.mediaforge.studio.ui.components.EngravedIconBadge
 import com.mediaforge.studio.ui.components.GlassCard
+import com.mediaforge.studio.ui.components.GlassTextField
+import com.mediaforge.studio.ui.components.Hint
 import com.mediaforge.studio.ui.components.LiquidGlassTopHeader
 import com.mediaforge.studio.ui.components.LocalHazeState
 import com.mediaforge.studio.ui.components.RecentCreationsCard
@@ -83,6 +90,7 @@ import com.mediaforge.studio.ui.screens.pdf.ProtectPdfScreen
 import com.mediaforge.studio.ui.screens.pdf.SplitPdfScreen
 import com.mediaforge.studio.ui.screens.pdf.TextToPdfScreen
 import com.mediaforge.studio.ui.screens.pdf.UnlockPdfScreen
+import com.mediaforge.studio.ui.screens.pdf.VisualPdfEditorScreen
 import com.mediaforge.studio.ui.screens.pdf.WatermarkPdfScreen
 import com.mediaforge.studio.ui.theme.Glass
 import com.mediaforge.studio.vm.CompressPdfViewModel
@@ -99,31 +107,61 @@ import com.mediaforge.studio.vm.ProtectPdfViewModel
 import com.mediaforge.studio.vm.SplitPdfViewModel
 import com.mediaforge.studio.vm.TextToPdfViewModel
 import com.mediaforge.studio.vm.UnlockPdfViewModel
+import com.mediaforge.studio.vm.VisualPdfEditorViewModel
 import com.mediaforge.studio.vm.WatermarkPdfViewModel
 
 enum class PdfTool(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
-    val pillTag: String? = null
+    val pillTag: String? = null,
+    val keywords: List<String> = emptyList()
 ) {
-    SCAN_DOCUMENT("Scan Document", "Auto-crop kamera ke PDF tajam", Icons.Rounded.DocumentScanner, "Kamera"),
-    EXTRACT_TEXT("Ekstrak Teks PDF", "OCR lokal cepat ke AI Studio", Icons.Rounded.TextFields, "OCR Offline"),
-    PDF_TO_WORD("PDF to Word", "Ekspor PDF ke berkas .docx", Icons.Rounded.Description),
-    WORD_TO_PDF("Word to PDF", ".docx, Markdown atau teks", Icons.AutoMirrored.Rounded.TextSnippet),
-    IMAGES_TO_PDF("Images to PDF", "Foto galeri jadi satu PDF", Icons.Rounded.PictureAsPdf),
-    PDF_TO_IMAGES("PDF to Images", "Render halaman ke JPG/PNG", Icons.Rounded.Image),
-    MERGE("Merge PDFs", "Gabung & atur urutan file", Icons.AutoMirrored.Rounded.MergeType),
-    SPLIT("Split / Extract", "Pisahkan rentang halaman", Icons.Rounded.ContentCut),
-    COMPRESS("Compress PDF", "Kecilkan ukuran tanpa buram", Icons.Rounded.Compress),
-    ROTATE_DELETE("Rotate & Delete", "Putar arah atau hapus halaman", Icons.Rounded.Rotate90DegreesCw),
-    PAGE_NUMBERS("Page Numbers", "Nomor halaman otomatis 1 of N", Icons.Rounded.FormatListNumbered),
-    WATERMARK("Text Watermark", "Cap teks diagonal transparan", Icons.Rounded.WaterDrop),
-    PROTECT("Protect PDF", "Kunci dokumen dengan sandi", Icons.Rounded.Lock),
-    UNLOCK("Unlock PDF", "Hapus proteksi sandi PDF", Icons.Rounded.LockOpen)
+    EDIT_PDF(
+        "Edit PDF",
+        "Tanda tangan, teks, stabilo & sensor",
+        Icons.Rounded.Draw,
+        "Editor Visual",
+        listOf("edit", "ttd", "tanda tangan", "sign", "coret", "teks", "stabilo", "highlight", "sensor", "redact", "tipe-x", "ubah")
+    ),
+    SCAN_DOCUMENT(
+        "Scan Document",
+        "Auto-crop kamera ke PDF tajam",
+        Icons.Rounded.DocumentScanner,
+        "Kamera",
+        listOf("scan", "kamera", "foto", "pindai", "kertas")
+    ),
+    EXTRACT_TEXT(
+        "Ekstrak Teks PDF",
+        "OCR lokal cepat ke AI Studio",
+        Icons.Rounded.TextFields,
+        "OCR Offline",
+        listOf("ekstrak", "teks", "ocr", "salin", "copy", "ai")
+    ),
+    PDF_TO_WORD("PDF to Word", "Ekspor PDF ke berkas .docx", Icons.Rounded.Description, keywords = listOf("word", "docx", "konversi")),
+    WORD_TO_PDF("Word to PDF", ".docx, Markdown atau teks", Icons.AutoMirrored.Rounded.TextSnippet, keywords = listOf("word", "docx", "teks", "markdown")),
+    IMAGES_TO_PDF("Images to PDF", "Foto galeri jadi satu PDF", Icons.Rounded.PictureAsPdf, keywords = listOf("gambar", "foto", "jpg", "png")),
+    PDF_TO_IMAGES("PDF to Images", "Render halaman ke JPG/PNG", Icons.Rounded.Image, keywords = listOf("gambar", "foto", "jpg", "png")),
+    MERGE("Merge PDFs", "Gabung & atur urutan file", Icons.AutoMirrored.Rounded.MergeType, keywords = listOf("gabung", "satukan", "combine")),
+    SPLIT("Split / Extract", "Pisahkan rentang halaman", Icons.Rounded.ContentCut, keywords = listOf("pisah", "potong", "halaman")),
+    COMPRESS("Compress PDF", "Kecilkan ukuran tanpa buram", Icons.Rounded.Compress, keywords = listOf("kompres", "kecilkan", "ukuran", "kb")),
+    ROTATE_DELETE("Rotate & Delete", "Putar arah atau hapus halaman", Icons.Rounded.Rotate90DegreesCw, keywords = listOf("putar", "hapus", "rotasi")),
+    PAGE_NUMBERS("Page Numbers", "Nomor halaman otomatis 1 of N", Icons.Rounded.FormatListNumbered, keywords = listOf("nomor", "halaman", "numbering")),
+    WATERMARK("Text Watermark", "Cap teks diagonal transparan", Icons.Rounded.WaterDrop, keywords = listOf("watermark", "cap", "stempel")),
+    PROTECT("Protect PDF", "Kunci dokumen dengan sandi", Icons.Rounded.Lock, keywords = listOf("kunci", "password", "sandi", "proteksi")),
+    UNLOCK("Unlock PDF", "Hapus proteksi sandi PDF", Icons.Rounded.LockOpen, keywords = listOf("buka", "password", "sandi", "unlock"));
+
+    fun matchesQuery(query: String): Boolean {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return true
+        return title.lowercase().contains(q) ||
+            subtitle.lowercase().contains(q) ||
+            (pillTag?.lowercase()?.contains(q) == true) ||
+            keywords.any { it.contains(q) }
+    }
 }
 
-private val PdfFeaturedTools = listOf(PdfTool.SCAN_DOCUMENT, PdfTool.EXTRACT_TEXT)
+private val PdfFeaturedPair = listOf(PdfTool.SCAN_DOCUMENT, PdfTool.EXTRACT_TEXT)
 private val PdfToolCategories = listOf(
     "Convert" to listOf(PdfTool.PDF_TO_WORD, PdfTool.WORD_TO_PDF, PdfTool.IMAGES_TO_PDF, PdfTool.PDF_TO_IMAGES),
     "Organize & Optimize" to listOf(PdfTool.MERGE, PdfTool.SPLIT, PdfTool.COMPRESS, PdfTool.ROTATE_DELETE),
@@ -132,6 +170,7 @@ private val PdfToolCategories = listOf(
 
 @Composable
 fun PdfSuiteScreen(
+    visualEditorVm: VisualPdfEditorViewModel = viewModel(),
     scannerVm: DocumentScannerViewModel = viewModel(),
     extractTextVm: ExtractPdfTextViewModel = viewModel(),
     pdfToDocxVm: PdfToDocxViewModel = viewModel(),
@@ -178,6 +217,7 @@ fun PdfSuiteScreen(
                 recentFiles = recentFiles,
                 onRemoveRecent = onRemoveRecent
             )
+            PdfTool.EDIT_PDF -> VisualPdfEditorScreen(visualEditorVm, onBack = { activeTool = null })
             PdfTool.SCAN_DOCUMENT -> DocumentScannerScreen(scannerVm, onBack = { activeTool = null })
             PdfTool.EXTRACT_TEXT -> ExtractPdfTextScreen(
                 vm = extractTextVm,
@@ -209,7 +249,13 @@ private fun PdfHubGrid(
     val chromeHaze = LocalHazeState.current
     val isDark = Glass.IsDark
     var headerHeightPx by remember { mutableIntStateOf(0) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     val topPadding = with(LocalDensity.current) { headerHeightPx.toDp() } + 10.dp
+
+    val filteredTools = remember(searchQuery) {
+        if (searchQuery.isBlank()) emptyList()
+        else PdfTool.entries.filter { it.matchesQuery(searchQuery) }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -221,139 +267,116 @@ private fun PdfHubGrid(
                 .padding(top = topPadding, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Featured 2-Up Centered Clear Glass Spotlight Cards
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PdfFeaturedTools.forEach { tool ->
-                    GlassCard(
-                        modifier = Modifier.weight(1f),
-                        accent = Glass.TextPrimary,
-                        onClick = { onSelect(tool) },
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 18.dp)
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            EngravedIconBadge(
-                                icon = tool.icon,
-                                size = 54.dp,
-                                iconSize = 24.dp,
-                                shape = CircleShape
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Text(
-                                tool.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Glass.TextPrimary,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                tool.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Glass.TextSecondary,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                minLines = 2
-                            )
-                            if (tool.pillTag != null) {
-                                Spacer(Modifier.height(10.dp))
-                                Box(
-                                    Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
-                                        .border(1.dp, diagonalGlassBorder(isDark = isDark), RoundedCornerShape(50))
-                                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        tool.pillTag,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Glass.TextPrimary
+            // Quick Search Filter Bar across all 15 PDF tools
+            GlassTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                label = "Cari alat PDF (edit, ttd, scan, kompres…)",
+                singleLine = true,
+                trailing = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Rounded.Close, "Hapus pencarian", tint = Glass.TextSecondary)
+                        }
+                    } else {
+                        Icon(Icons.Rounded.Search, null, tint = Glass.TextSecondary)
+                    }
+                }
+            )
+
+            if (searchQuery.isNotBlank()) {
+                if (filteredTools.isEmpty()) {
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Text("Alat tidak ditemukan", style = MaterialTheme.typography.titleMedium, color = Glass.TextPrimary)
+                        Spacer(Modifier.height(4.dp))
+                        Hint("Coba kata kunci lain seperti edit, ttd, scan, kompres, word, atau kunci.")
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionLabel("Hasil Pencarian (${filteredTools.size})")
+                        filteredTools.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                pair.forEach { tool ->
+                                    CenteredPdfToolCard(
+                                        tool = tool,
+                                        modifier = Modifier.weight(1f),
+                                        featured = tool.pillTag != null,
+                                        onClick = { onSelect(tool) }
                                     )
                                 }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                     }
                 }
-            }
+            } else {
+                // Featured Hero: Interactive Visual PDF Editor
+                CenteredPdfToolCard(
+                    tool = PdfTool.EDIT_PDF,
+                    modifier = Modifier.fillMaxWidth(),
+                    featured = true,
+                    onClick = { onSelect(PdfTool.EDIT_PDF) }
+                )
 
-            // Editorial Categorized Centered 2-Column Tool Sections
-            PdfToolCategories.forEach { (categoryTitle, tools) ->
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SectionLabel(categoryTitle, Modifier.weight(1f))
-                        Box(
+                // Top Featured 2-Up Centered Clear Glass Spotlight Cards
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PdfFeaturedPair.forEach { tool ->
+                        CenteredPdfToolCard(
+                            tool = tool,
+                            modifier = Modifier.weight(1f),
+                            featured = true,
+                            onClick = { onSelect(tool) }
+                        )
+                    }
+                }
+
+                // Editorial Categorized Centered 2-Column Tool Sections
+                PdfToolCategories.forEach { (categoryTitle, tools) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
                             Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
-                                .border(1.dp, diagonalGlassBorder(isDark = isDark), CircleShape),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("${tools.size}", style = Glass.MonoSmall, color = Glass.TextPrimary)
-                        }
-                    }
-                    tools.chunked(2).forEach { pair ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            pair.forEach { tool ->
-                                GlassCard(
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { onSelect(tool) },
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp)
-                                ) {
-                                    Column(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        EngravedIconBadge(
-                                            icon = tool.icon,
-                                            size = 46.dp,
-                                            iconSize = 21.dp,
-                                            shape = CircleShape
-                                        )
-                                        Spacer(Modifier.height(11.dp))
-                                        Text(
-                                            tool.title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = Glass.TextPrimary,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(
-                                            tool.subtitle,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = Glass.TextSecondary,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2,
-                                            minLines = 2
-                                        )
-                                    }
-                                }
+                            SectionLabel(categoryTitle, Modifier.weight(1f))
+                            Box(
+                                Modifier
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
+                                    .border(1.dp, diagonalGlassBorder(isDark = isDark), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("${tools.size}", style = Glass.MonoSmall, color = Glass.TextPrimary)
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                        tools.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                pair.forEach { tool ->
+                                    CenteredPdfToolCard(
+                                        tool = tool,
+                                        modifier = Modifier.weight(1f),
+                                        featured = false,
+                                        onClick = { onSelect(tool) }
+                                    )
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
                 }
-            }
 
-            RecentCreationsCard(
-                files = recentFiles,
-                onRemove = onRemoveRecent
-            )
+                RecentCreationsCard(
+                    files = recentFiles,
+                    onRemove = onRemoveRecent
+                )
+            }
         }
 
         LiquidGlassTopHeader(
             title = "DocPix · PDF Suite",
-            subtitle = "14 Offline Tools · On-Device Only",
+            subtitle = "15 Offline Tools · On-Device Only",
             hazeState = chromeHaze,
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -364,5 +387,67 @@ private fun PdfHubGrid(
                 StatusPill(label = "Offline", accent = Glass.Emerald)
             }
         )
+    }
+}
+
+@Composable
+private fun CenteredPdfToolCard(
+    tool: PdfTool,
+    modifier: Modifier,
+    featured: Boolean,
+    onClick: () -> Unit
+) {
+    val isDark = Glass.IsDark
+    GlassCard(
+        modifier = modifier,
+        accent = if (featured) Glass.TextPrimary else null,
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = if (featured) 18.dp else 16.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            EngravedIconBadge(
+                icon = tool.icon,
+                size = if (featured) 54.dp else 46.dp,
+                iconSize = if (featured) 24.dp else 21.dp,
+                shape = CircleShape
+            )
+            Spacer(Modifier.height(if (featured) 12.dp else 11.dp))
+            Text(
+                tool.title,
+                style = if (featured) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                color = Glass.TextPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                tool.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = Glass.TextSecondary,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                minLines = 2
+            )
+            if (featured && tool.pillTag != null) {
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
+                        .border(1.dp, diagonalGlassBorder(isDark = isDark), RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        tool.pillTag,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Glass.TextPrimary
+                    )
+                }
+            }
+        }
     }
 }

@@ -6,20 +6,28 @@ Designed around **Zero-Blur Crystal Clear Liquid Glass (iOS 26 Style)** (`#070B1
 
 ---
 
-## Download & Install APK (`v1.6.0`)
+## Download & Install APK (`v1.6.1`)
 
-- **Direct Download (`v1.6.0`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.0/DocPix.apk)
+- **Direct Download (`v1.6.1`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.1/DocPix.apk)
 - **All Releases:** [GitHub Releases](https://github.com/rtbrnjn/NexaKit/releases)
 - **Design System (`DESIGN.md` & Stitch Canvas):** [DocPix UI Upgrade on Stitch Canvas](https://stitch.google.com/projects/16712739461915724172)
 
 ### Panduan Instalasi Cepat
 1. Unduh `DocPix.apk` dari halaman Releases di atas (atau cukup tekan **"Update Sekarang"** langsung dari dalam aplikasi DocPix v1.4.8+ untuk unduh & instalasi otomatis!).
 2. Buka file APK di perangkat Android Anda (Android 8.0 / API 26+). Jika diminta, izinkan *Install from unknown sources*.
-3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.5.0** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
+3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.6.0** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
 
 ---
 
-## What's New in v1.6.0 ("Zero-Blur Crystal Clear Liquid Glass, Centered PDF Suite & iPhone Scrubbable Navbar")
+## What's New in v1.6.1 ("Interactive Visual PDF Editor, PDF Quick Search & Auto Target-KB Compressor")
+- **Fitur Baru — Interactive Visual PDF Editor (`Edit PDF` · 15 Offline PDF Tools):**
+  - Edit halaman PDF langsung di perangkat 100% offline dengan 5 alat visual di atas pratinjau halaman asli: **Coret / TTD** (tanda tangan & coretan jari halus), **Teks** (ketuk halaman untuk menambah teks & geser bebas posisinya), **Stabilo** (highlight kuning transparan), **Tipe-X** (tutup typo dengan kotak putih lalu timpa teks baru), dan **Sensor / Redact** (blok hitam permanen untuk NIK/rekening).
+  - Dilengkapi navigasi antar-halaman (`< Hal X / N >`), **Undo / Redo**, **Bersihkan Halaman**, pilihan warna tinta & ketebalan, serta burn-in permanen ke file PDF via PDFBox (mendukung rotasi halaman 0°/90°/180°/270°).
+  - Terintegrasi langsung di menu **Share Android (`Open with DocPix -> Edit & Tanda Tangan PDF`)** saat membuka PDF dari WhatsApp atau File Manager.
+- **Pencarian Cepat di PDF Suite:** Kolom pencarian kaca bening di bagian atas PDF Suite untuk menyaring ke-15 alat secara instan menggunakan nama maupun kata kunci Bahasa Indonesia (`edit`, `ttd`, `scan`, `kompres`, `word`, `kunci`).
+- **Kompresi Target Ukuran KB Otomatis (`< 200 KB`, `< 500 KB`, `< 1 MB`) di Media Lab:** Mode *binary-search* otomatis yang menyesuaikan kualitas gambar agar ukuran file langsung muat di bawah batas KB (ideal untuk KTP, pendaftaran CPNS, beasiswa, dan unggah formulir).
+
+## Highlights in v1.6.0 ("Zero-Blur Crystal Clear Liquid Glass, Centered PDF Suite & iPhone Scrubbable Navbar")
 - **Zero-Blur Pure Colorless Crystal Clear Liquid Glass (`0dp` Blur — 120fps Locked):**
   - Menghapus seluruh efek blur/frosted (`0dp`) dan seluruh fill warna/gelap buram pada header (`DocPix · Media Lab`, `DocPix · PDF Suite`, `DocPix · AI Studio`, `DocPix · Settings`), kartu, tombol, pil, gelembung chat, medali ikon, dan floating bottom navbar.
   - **Hanya background aurora yang berwarna** (Dark Mode: Cyan/Cobalt/Violet/Emerald + grid titik mikro; Light Mode: Sky/Mint/Lavender), sehingga seluruh permukaan kaca bening tak berwarna membiaskan latar secara jernih dengan kilau tepi specular putih yang tajam.

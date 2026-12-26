@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.FilterFrames
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PictureAsPdf
@@ -93,6 +94,9 @@ fun ShareIntakeSheet(
             }
 
             if (share.pdfs.size == 1 && share.images.isEmpty()) {
+                ShareOptionRow("Edit & Tanda Tangan PDF", "Tambah tanda tangan, teks bebas, stabilo & sensor offline", Icons.Rounded.Draw, Glass.TextPrimary) {
+                    onSelect(ShareAction.EDIT_PDF)
+                }
                 ShareOptionRow("Summarize / Ask AI Studio", "Instant Groq LPU & Gemini streaming Q&A", Icons.Rounded.AutoAwesome, Glass.Cyan) {
                     onSelect(ShareAction.AI_PDF_SUMMARY)
                 }

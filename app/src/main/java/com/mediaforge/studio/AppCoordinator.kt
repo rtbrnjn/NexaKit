@@ -43,6 +43,7 @@ enum class ShareAction {
     IMAGES_TO_PDF,
     AI_COPYWRITER,
     AI_PDF_SUMMARY,
+    EDIT_PDF,
     PDF_TO_WORD,
     PDF_TO_IMAGES,
     MERGE_PDFS,

@@ -40,6 +40,7 @@ import com.mediaforge.studio.core.FileUtils
 import com.mediaforge.studio.media.CompressionPreset
 import com.mediaforge.studio.media.MaxDimension
 import com.mediaforge.studio.media.OutputFormat
+import com.mediaforge.studio.media.TargetSizePreset
 import com.mediaforge.studio.ui.components.ChoiceRow
 import com.mediaforge.studio.ui.components.EmptyPicker
 import com.mediaforge.studio.ui.components.GlassButton
@@ -188,6 +189,23 @@ internal fun CompressorTab(vm: CompressorViewModel, topPadding: Dp, hazeState: H
         }
 
         GlassCard(Modifier.fillMaxWidth()) {
+            SectionLabel("Target Ukuran Otomatis")
+            Spacer(Modifier.height(8.dp))
+            ChoiceRow(
+                options = TargetSizePreset.entries,
+                selected = opts.targetPreset,
+                label = { it.label },
+                onSelect = { preset ->
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    vm.setTargetPreset(preset)
+                }
+            )
+            if (opts.targetPreset != TargetSizePreset.MANUAL) {
+                Spacer(Modifier.height(6.dp))
+                Hint("Kualitas otomatis disesuaikan agar hasil foto muat di bawah ${opts.targetPreset.label} (cocok untuk KTP, CPNS & unggah dokumen).")
+            }
+
+            Spacer(Modifier.height(12.dp))
             SectionLabel("Compression Settings")
             Spacer(Modifier.height(10.dp))
             Row(
@@ -197,7 +215,7 @@ internal fun CompressorTab(vm: CompressorViewModel, topPadding: Dp, hazeState: H
                 CompressionPreset.entries.forEach { preset ->
                     GlassChip(
                         text = preset.label,
-                        selected = opts.quality == preset.quality,
+                        selected = opts.targetPreset == TargetSizePreset.MANUAL && opts.quality == preset.quality,
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             vm.setQuality(preset.quality)
@@ -208,8 +226,8 @@ internal fun CompressorTab(vm: CompressorViewModel, topPadding: Dp, hazeState: H
             }
             Spacer(Modifier.height(10.dp))
             LabeledSlider(
-                label = "Quality",
-                valueText = "${opts.quality}%",
+                label = if (opts.targetPreset == TargetSizePreset.MANUAL) "Quality" else "Quality (Mode Manual)",
+                valueText = if (opts.targetPreset == TargetSizePreset.MANUAL) "${opts.quality}%" else "Auto",
                 value = opts.quality.toFloat(),
                 range = 10f..95f,
                 onChange = { vm.setQuality(it.toInt()) }

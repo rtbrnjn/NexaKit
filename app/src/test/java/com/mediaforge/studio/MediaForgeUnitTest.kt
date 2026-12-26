@@ -21,14 +21,19 @@ import com.mediaforge.studio.media.CollageRenderer
 import com.mediaforge.studio.media.CompressOptions
 import com.mediaforge.studio.media.CompressionPreset
 import com.mediaforge.studio.media.DeviceFrameStyle
+import com.mediaforge.studio.media.ImageCompressor
 import com.mediaforge.studio.media.MockupRenderer
 import com.mediaforge.studio.media.STUDIO_SOLID_PRESETS
+import com.mediaforge.studio.media.TargetSizePreset
 import com.mediaforge.studio.pdf.DocxBuilder
 import com.mediaforge.studio.pdf.LocalOcrEngine
 import com.mediaforge.studio.pdf.PdfCompressPreset
 import com.mediaforge.studio.pdf.PdfEngine
 import com.mediaforge.studio.pdf.PdfException
 import com.mediaforge.studio.pdf.PdfPageMode
+import com.mediaforge.studio.pdf.PdfVisualEditorEngine
+import com.mediaforge.studio.pdf.visualToPdfPoint
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.mediaforge.studio.ui.screens.settings.FeedbackKind
 import com.mediaforge.studio.ui.screens.settings.FeedbackReportFormatter
 import com.mediaforge.studio.vm.ExtractDepth
@@ -513,5 +518,69 @@ class MediaForgeUnitTest {
             target.delete()
             badTarget.delete()
         }
+    }
+
+    @Test
+    fun visualPdfEditor_mapsNormalizedCoordinatesAcrossAllRotationsAndSanitizesText() {
+        val box = PDRectangle(0f, 0f, 600f, 800f)
+
+        // 0° portrait: top-left (0,0) -> (0,800), bottom-right (1,1) -> (600,0)
+        val (x0a, y0a) = visualToPdfPoint(0f, 0f, box, 0)
+        val (x0b, y0b) = visualToPdfPoint(1f, 1f, box, 0)
+        assertEquals(0f, x0a, 0.01f)
+        assertEquals(800f, y0a, 0.01f)
+        assertEquals(600f, x0b, 0.01f)
+        assertEquals(0f, y0b, 0.01f)
+
+        // 90° CW: visual top-left -> (0,0), top-right -> (0,800), bottom-left -> (600,0)
+        val (x90a, y90a) = visualToPdfPoint(0f, 0f, box, 90)
+        val (x90b, y90b) = visualToPdfPoint(1f, 0f, box, 90)
+        val (x90c, y90c) = visualToPdfPoint(0f, 1f, box, 90)
+        assertEquals(0f, x90a, 0.01f)
+        assertEquals(0f, y90a, 0.01f)
+        assertEquals(0f, x90b, 0.01f)
+        assertEquals(800f, y90b, 0.01f)
+        assertEquals(600f, x90c, 0.01f)
+        assertEquals(0f, y90c, 0.01f)
+
+        // 180°: visual top-left -> (600,0), bottom-right -> (0,800)
+        val (x180a, y180a) = visualToPdfPoint(0f, 0f, box, 180)
+        val (x180b, y180b) = visualToPdfPoint(1f, 1f, box, 180)
+        assertEquals(600f, x180a, 0.01f)
+        assertEquals(0f, y180a, 0.01f)
+        assertEquals(0f, x180b, 0.01f)
+        assertEquals(800f, y180b, 0.01f)
+
+        // 270°: visual top-left -> (600,800), bottom-right -> (0,0)
+        val (x270a, y270a) = visualToPdfPoint(0f, 0f, box, 270)
+        val (x270b, y270b) = visualToPdfPoint(1f, 1f, box, 270)
+        assertEquals(600f, x270a, 0.01f)
+        assertEquals(800f, y270a, 0.01f)
+        assertEquals(0f, x270b, 0.01f)
+        assertEquals(0f, y270b, 0.01f)
+
+        assertEquals("Disetujui 2026", PdfVisualEditorEngine.sanitizePdfText("Disetujui 2026\u2705"))
+    }
+
+    @Test
+    fun imageCompressor_binarySearchFindsHighestQualityWithinTargetBudget() {
+        // Monotonic mock size curve: 10 KB * quality (e.g., Q=50 -> 500 KB)
+        val q200 = ImageCompressor.findOptimalQualityForTarget(
+            maxBytes = TargetSizePreset.KB_200.maxBytes!!
+        ) { q -> q.toLong() * 4L * 1024L }
+        assertEquals(50, q200)
+
+        val q500 = ImageCompressor.findOptimalQualityForTarget(
+            maxBytes = TargetSizePreset.KB_500.maxBytes!!
+        ) { q -> q.toLong() * 8L * 1024L }
+        assertEquals(62, q500)
+
+        // When even minQuality exceeds budget, returns minQuality cleanly
+        val qFloor = ImageCompressor.findOptimalQualityForTarget(
+            maxBytes = 50L * 1024L,
+            minQuality = 12,
+            maxQuality = 92
+        ) { q -> q.toLong() * 10L * 1024L }
+        assertEquals(12, qFloor)
     }
 }

@@ -74,12 +74,27 @@ class NexaKitMainNavigationUiTest {
         composeRule.onAllNodesWithText("Recent Creations")[0].performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Compression Settings").assertDoesNotExist()
 
-        // 2. Test HorizontalPager swipe left/right between tabs as well as centered categorized PDF Suite hub
+        // 2. Test HorizontalPager swipe left/right between tabs as well as new Edit PDF + Quick Search + centered categorized PDF Suite hub
         composeRule.onRoot().performTouchInput { swipeLeft() }
         composeRule.onNodeWithText("DocPix · PDF Suite").assertIsDisplayed()
-        composeRule.onNodeWithText("Scan Document").assertIsDisplayed()
+        composeRule.onNodeWithText("Edit PDF").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Editor Visual").assertIsDisplayed()
+
+        // Test Quick Search filtering in PDF Suite ("ttd" -> Edit PDF) & clear button
+        composeRule.onNodeWithText("Cari alat PDF (edit, ttd, scan, kompres…)").performScrollTo().performTextInput("ttd")
+        composeRule.onNodeWithText("HASIL PENCARIAN (1)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Hapus pencarian").performScrollTo().performClick()
+        composeRule.onNodeWithText("HASIL PENCARIAN (1)").assertDoesNotExist()
+
+        // Open Interactive Visual PDF Editor ("Edit PDF") and return cleanly
+        composeRule.onNodeWithText("Edit PDF").performScrollTo().performClick()
+        composeRule.onNodeWithText("Pilih File PDF untuk Diedit").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("DocPix · PDF Suite").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Scan Document").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Kamera").assertIsDisplayed()
-        composeRule.onNodeWithText("Ekstrak Teks PDF").assertIsDisplayed()
+        composeRule.onNodeWithText("Ekstrak Teks PDF").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("OCR Offline").assertIsDisplayed()
         composeRule.onNodeWithText("CONVERT").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ORGANIZE & OPTIMIZE").performScrollTo().assertIsDisplayed()
@@ -123,11 +138,11 @@ class NexaKitMainNavigationUiTest {
         composeRule.onNodeWithContentDescription("AI Vault").performClick()
         composeRule.onNodeWithText("AI History Vault is empty").assertIsDisplayed()
 
-        // 4. Navigate to Settings, verify Storage Telemetry, About DocPix v1.6.0 + Adaptive Icon + Update Checker, API Key Guide & Feedback Sheet
+        // 4. Navigate to Settings, verify Storage Telemetry, About DocPix v1.6.1 + Adaptive Icon + Update Checker, API Key Guide & Feedback Sheet
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("DocPix · Settings").assertIsDisplayed()
         composeRule.onNodeWithText("STORAGE & TELEMETRY").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("DocPix v1.6.0 (Build 18)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("DocPix v1.6.1 (Build 19)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("DocPix app icon").assertIsDisplayed()
         composeRule.onNodeWithText("Cek Pembaruan").performScrollTo().assertIsDisplayed()
 
@@ -545,6 +560,104 @@ class LiquidGlassComponentsUiTest {
             composeRule.onNodeWithText("Pasang Sekarang").assertIsDisplayed()
         } finally {
             apkFile.delete()
+        }
+    }
+
+    @Test
+    fun pdfToolSearch_matchesIndonesianKeywordsAndTargetSizePresets() {
+        org.junit.Assert.assertTrue(com.mediaforge.studio.ui.screens.PdfTool.EDIT_PDF.matchesQuery("ttd"))
+        org.junit.Assert.assertTrue(com.mediaforge.studio.ui.screens.PdfTool.EDIT_PDF.matchesQuery("sensor"))
+        org.junit.Assert.assertTrue(com.mediaforge.studio.ui.screens.PdfTool.EDIT_PDF.matchesQuery("edit"))
+        org.junit.Assert.assertTrue(com.mediaforge.studio.ui.screens.PdfTool.COMPRESS.matchesQuery("kompres"))
+        org.junit.Assert.assertTrue(com.mediaforge.studio.ui.screens.PdfTool.PROTECT.matchesQuery("kunci"))
+        org.junit.Assert.assertFalse(com.mediaforge.studio.ui.screens.PdfTool.MERGE.matchesQuery("stabilo"))
+
+        org.junit.Assert.assertEquals(200L * 1024L, com.mediaforge.studio.media.TargetSizePreset.KB_200.maxBytes)
+        org.junit.Assert.assertEquals(500L * 1024L, com.mediaforge.studio.media.TargetSizePreset.KB_500.maxBytes)
+        org.junit.Assert.assertEquals(1024L * 1024L, com.mediaforge.studio.media.TargetSizePreset.MB_1.maxBytes)
+        org.junit.Assert.assertNull(com.mediaforge.studio.media.TargetSizePreset.MANUAL.maxBytes)
+    }
+
+    @Test
+    fun visualPdfEditorEngine_burnsBoxesHighlightsStrokesAndTextIntoPdf() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(ctx)
+
+        val src = java.io.File.createTempFile("docpix_edit_src_", ".pdf").apply { deleteOnExit() }
+        val dst = java.io.File.createTempFile("docpix_edit_out_", ".pdf").apply { deleteOnExit() }
+        try {
+            com.tom_roush.pdfbox.pdmodel.PDDocument().use { doc ->
+                doc.addPage(com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle.A4))
+                doc.save(src)
+            }
+
+            val annotations = listOf(
+                com.mediaforge.studio.pdf.PdfBoxEdit(
+                    pageIndex = 0,
+                    left = 0.10f,
+                    top = 0.10f,
+                    right = 0.40f,
+                    bottom = 0.18f,
+                    colorArgb = 0xFF000000.toInt()
+                ),
+                com.mediaforge.studio.pdf.PdfStrokeEdit(
+                    pageIndex = 0,
+                    points = listOf(
+                        com.mediaforge.studio.pdf.NormalizedPoint(0.15f, 0.30f),
+                        com.mediaforge.studio.pdf.NormalizedPoint(0.65f, 0.30f)
+                    ),
+                    colorArgb = 0xFFFACC15.toInt(),
+                    widthFraction = 0.025f,
+                    alpha = 0.38f,
+                    isHighlight = true
+                ),
+                com.mediaforge.studio.pdf.PdfStrokeEdit(
+                    pageIndex = 0,
+                    points = listOf(
+                        com.mediaforge.studio.pdf.NormalizedPoint(0.20f, 0.50f),
+                        com.mediaforge.studio.pdf.NormalizedPoint(0.35f, 0.55f),
+                        com.mediaforge.studio.pdf.NormalizedPoint(0.50f, 0.48f)
+                    ),
+                    colorArgb = 0xFF1D4ED8.toInt(),
+                    widthFraction = 0.0078f,
+                    alpha = 1f,
+                    isHighlight = false
+                ),
+                com.mediaforge.studio.pdf.PdfTextEdit(
+                    pageIndex = 0,
+                    x = 0.20f,
+                    y = 0.70f,
+                    text = "Disetujui DocPix",
+                    colorArgb = 0xFF111827.toInt(),
+                    heightFraction = 0.024f,
+                    bold = true
+                )
+            )
+
+            var finalProgress = 0f
+            dst.outputStream().use { out ->
+                com.mediaforge.studio.pdf.PdfVisualEditorEngine.applyEdits(
+                    source = src,
+                    annotations = annotations,
+                    out = out,
+                    onProgress = { finalProgress = it }
+                )
+            }
+
+            org.junit.Assert.assertEquals(1f, finalProgress, 0.001f)
+            org.junit.Assert.assertTrue(dst.length() > src.length())
+
+            com.tom_roush.pdfbox.pdmodel.PDDocument.load(dst).use { outDoc ->
+                org.junit.Assert.assertEquals(1, outDoc.numberOfPages)
+                val extracted = com.tom_roush.pdfbox.text.PDFTextStripper().getText(outDoc)
+                org.junit.Assert.assertTrue(
+                    "Expected burned text 'Disetujui DocPix' in extracted PDF text, got: $extracted",
+                    extracted.contains("Disetujui DocPix")
+                )
+            }
+        } finally {
+            src.delete()
+            dst.delete()
         }
     }
 }

@@ -129,6 +129,7 @@ import com.mediaforge.studio.vm.SettingsViewModel
 import com.mediaforge.studio.vm.SplitPdfViewModel
 import com.mediaforge.studio.vm.TextToPdfViewModel
 import com.mediaforge.studio.vm.UnlockPdfViewModel
+import com.mediaforge.studio.vm.VisualPdfEditorViewModel
 import com.mediaforge.studio.vm.WatermarkPdfViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import dev.chrisbanes.haze.rememberHazeState
@@ -226,6 +227,7 @@ private fun MediaForgeRoot(
     val compressorVm: CompressorViewModel = viewModel()
     val mockupVm: MockupViewModel = viewModel()
     val collageVm: CollageViewModel = viewModel()
+    val visualEditorVm: VisualPdfEditorViewModel = viewModel()
     val scannerVm: DocumentScannerViewModel = viewModel()
     val extractTextVm: ExtractPdfTextViewModel = viewModel()
     val pdfToDocxVm: PdfToDocxViewModel = viewModel()
@@ -360,6 +362,11 @@ private fun MediaForgeRoot(
                 requestedAiTool = AiTool.PDF_CHAT
                 navigateTo(TopTab.GEMINI_AI)
             }
+            ShareAction.EDIT_PDF -> {
+                req.pdfs.firstOrNull()?.let { visualEditorVm.pick(it) }
+                requestedPdfTool = PdfTool.EDIT_PDF
+                navigateTo(TopTab.PDF_SUITE)
+            }
             ShareAction.PDF_TO_WORD -> {
                 req.pdfs.firstOrNull()?.let { pdfToDocxVm.pick(it) }
                 requestedPdfTool = PdfTool.PDF_TO_WORD
@@ -425,6 +432,7 @@ private fun MediaForgeRoot(
                             onRemoveRecent = { settingsVm.forget(it, deleteFile = false) }
                         )
                         TopTab.PDF_SUITE -> PdfSuiteScreen(
+                            visualEditorVm = visualEditorVm,
                             scannerVm = scannerVm,
                             extractTextVm = extractTextVm,
                             pdfToDocxVm = pdfToDocxVm,
