@@ -1,0 +1,28 @@
+Categories:
+  - Office
+  - Graphics
+  - Multimedia
+License: MIT
+AuthorName: rtbrnjn
+AuthorWebSite: https://github.com/rtbrnjn/NexaKit
+WebSite: https://rtbrnjn.github.io/NexaKit/
+SourceCode: https://github.com/rtbrnjn/NexaKit
+IssueTracker: https://github.com/rtbrnjn/NexaKit/issues
+Changelog: https://github.com/rtbrnjn/NexaKit/releases
+
+AutoName: DocPix
+Name: DocPix
+Summary: 19 offline PDF tools, Document Scanner, Media Lab & AI Studio
+Description: |-
+  DocPix is a privacy-first Android studio for offline PDF editing, document
+  scanning, image compression, pro device mockups, creative photo collages,
+  and bring-your-own-key AI assistance.
+
+  * 19 Offline PDF Tools: Real PDF text editor, signatures & stamps, document
+    scanner, offline OCR, PDF to Word (.docx), Merge, Split, Compress, Reorder,
+    Crop Margin, Grayscale, Page Numbers, Watermark, Protect/Unlock, Compare,
+    and Metadata Editor.
+  * Media Lab Pro: Smart compressor (EXIF strip, target KB, batch ZIP),
+    Mockup Studio Pro (9 frames including 3D Card, Polaroid & Glass Bento),
+    and Collage Studio Pro (up to 9 photos, 10 layouts & 7 studio filters).
+  * 3 Themes: Zero-Blur Liquid Glass, Material 3 Solid, and Warm Editorial.

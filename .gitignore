@@ -17,4 +17,9 @@ captures/
 # Signing keys & secrets (never commit to version control)
 *.jks
 *.keystore
+*.p12
 keystore.properties
+fdroid/config.yml
+fdroid/repo/
+fdroid/archive/
+fdroid/tmp/

@@ -9,6 +9,9 @@ Designed around **Zero-Blur Crystal Clear Liquid Glass (iOS 26 Style)** (`#070B1
 ## Download & Install APK (`v1.6.4`)
 
 - **Direct Download (`v1.6.4`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.4/DocPix.apk)
+- **F-Droid Repository (Auto-Update via F-Droid / Droid-ify / Neo Store):** [Buka Halaman Repo F-Droid & QR Code](https://rtbrnjn.github.io/NexaKit/)
+  - Repo URL: `https://rtbrnjn.github.io/NexaKit/fdroid/repo`
+  - SHA-256 Fingerprint: `BDA1BEE33DD753DA094BB7378C107FEC4F34E78FF45A26AE8FB96AF5AE282C9E`
 - **All Releases:** [GitHub Releases](https://github.com/rtbrnjn/NexaKit/releases)
 - **Design System (`DESIGN.md` & Stitch Canvas):** [DocPix UI Upgrade on Stitch Canvas](https://stitch.google.com/projects/16712739461915724172)
 

@@ -1,0 +1,5 @@
+• Animasi cair seperti air pada bottom navigation bar saat diseret maupun diketuk manual.
+• 2 tema baru non-Liquid-Glass di Settings: Material 3 (solid kobalt) dan Editorial (kertas matte hangat).
+• Perbaikan tuntas sakelar Getaran Haptic agar 100% senyap saat dimatikan di seluruh perpindahan tab.
+• Upgrade Mockup Studio Pro (9 bingkai termasuk 3D Card, Polaroid & Glass Bento, 4 finish metalik, pola tekstur, Auto Color & stiker badge promo).
+• Upgrade Collage Studio Pro (hingga 9 foto, 10 layout termasuk Film 35mm & Scrapbook, 7 filter warna studio, gradasi, border, bayangan, Flip & Acak).

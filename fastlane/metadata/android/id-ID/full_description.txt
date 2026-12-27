@@ -1,0 +1,7 @@
+DocPix adalah aplikasi studio dokumen dan media offline untuk Android yang menghadirkan 19 alat PDF lengkap, scanner dokumen kamera, kompresor gambar, mockup studio pro, kolase kreatif, serta AI Studio dengan API Key pribadi Anda.
+
+Fitur Utama:
+• 19 Alat PDF Offline — Edit teks & tanda tangan PDF langsung di perangkat, scan dokumen kamera, OCR ekstrak teks offline, PDF ke Word (.docx), Word/Teks ke PDF, Foto ke PDF, PDF ke Gambar, Gabung, Pisah, Kompres, Urutkan & Putar halaman, Crop Margin, Hitam-Putih hemat tinta, Nomor Halaman, Watermark, Kunci/Buka sandi, Bandingkan 2 PDF, dan Edit/Hapus Metadata.
+• Media Lab Pro — Kompresor gambar cerdas dengan hapus GPS/EXIF, target ukuran KB otomatis (<200KB / <500KB / <1MB) & ekspor ZIP; Mockup Studio Pro dengan 9 bingkai (3D Card, iPhone Island, Polaroid, Glass Bento, Laptop, Browser, Tablet), 4 finish metalik & badge promo; Collage Studio Pro hingga 9 foto, 10 layout (Film 35mm, Diagonal, Majalah, Scrapbook) & 7 filter warna studio.
+• AI Studio (BYOK) — Ringkas/tanya dokumen PDF dan Prompt Generator menggunakan Groq atau Google Gemini API Key pribadi yang disimpan terenkripsi AES-256 di perangkat.
+• 3 Gaya Tema — Liquid Glass bening 0px blur (5 latar Aurora), Material 3 solid modern, dan Editorial kertas matte hangat dengan animasi navbar bawah cair seperti air.

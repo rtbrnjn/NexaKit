@@ -1,0 +1,7 @@
+DocPix is a fast, privacy-first Android studio for offline PDF editing, document scanning, image compression, pro device mockups, creative photo collages, and bring-your-own-key AI assistance.
+
+Highlights:
+• 19 Offline PDF Tools — Real PDF text editor, freehand signatures & stamps, document scanner, offline OCR text extraction, PDF to Word (.docx), Word/Text to PDF, Images to PDF, PDF to Images, Merge, Split, Compress, Reorder & Rotate, Crop Margins, Grayscale print mode, Page Numbers, Watermark, Password Protect/Unlock, Compare 2 PDFs, and Metadata Editor.
+• Media Lab Pro — Smart image compressor with EXIF/GPS stripping, auto target-KB presets (<200KB / <500KB / <1MB) & Batch ZIP export; Mockup Studio Pro with 9 device frames (3D Card, iPhone Island, Polaroid, Glass Bento, Laptop, Browser, Tablet), 4 metallic finishes & promo badges; Collage Studio Pro with up to 9 photos, 10 layouts (35mm Filmstrip, Diagonal, Magazine, Scrapbook) & 7 studio color filters.
+• AI Studio (BYOK) — Chat with PDFs and generate structured prompts using your own Groq or Google Gemini API key stored securely on-device with AES-256 EncryptedSharedPreferences.
+• 3 Visual Themes — Zero-Blur Crystal Clear Liquid Glass (with 5 Aurora backdrops), crisp solid Material 3, and warm matte Editorial Paper, all supporting Light & Dark modes and a fluid water bottom navigation bar.

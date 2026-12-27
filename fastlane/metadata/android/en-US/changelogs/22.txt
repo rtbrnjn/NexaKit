@@ -1,0 +1,5 @@
+• Fluid water droplet animation on the bottom navigation bar (for both finger drag and manual tap).
+• 2 new non-glass themes in Settings: Material 3 (solid cobalt) and Editorial (warm matte paper).
+• Fixed global haptic toggle so turning haptics off silences 100% of tab switches and gestures.
+• Upgraded Mockup Studio Pro (9 frames including 3D Card, Polaroid & Glass Bento, 4 metallic finishes, canvas patterns, Auto Color & promo badges).
+• Upgraded Collage Studio Pro (up to 9 photos, 10 layouts including 35mm Filmstrip & Scrapbook, 7 color filters, gradients, borders, shadows, Flip & Shuffle).

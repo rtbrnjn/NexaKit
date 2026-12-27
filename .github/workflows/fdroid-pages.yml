@@ -1,0 +1,157 @@
+name: Publish DocPix F-Droid Repo to GitHub Pages
+
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "fdroid-pages"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install fdroidserver & QR tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apksigner
+          python3 -m pip install --upgrade pip
+          python3 -m pip install fdroidserver "qrcode[pil]" pillow
+
+      - name: Prepare Android SDK build-tools on PATH
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT_DIR="$(ls -d "${SDK_ROOT}/build-tools/"* 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$BT_DIR" ]; then
+            echo "$BT_DIR" >> "$GITHUB_PATH"
+            echo "Found Android build-tools: $BT_DIR"
+          fi
+          echo "SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Restore F-Droid repository signing keystore & extract fingerprint
+        env:
+          FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+          FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
+        run: |
+          mkdir -p fdroid/repo/icons fdroid/metadata/com.mediaforge.studio
+          echo "$FDROID_KEYSTORE_BASE64" | base64 --decode > fdroid/keystore.jks
+          chmod 600 fdroid/keystore.jks
+          FP="$(keytool -list -v -keystore fdroid/keystore.jks -alias fdroidrepo -storepass "$FDROID_KEYSTORE_PASS" | awk '/SHA256:/ {print $2; exit}' | tr -d ':')"
+          if [ -z "$FP" ]; then
+            echo "Failed to extract SHA-256 fingerprint from fdroid/keystore.jks"
+            exit 1
+          fi
+          echo "FDROID_REPO_FINGERPRINT=$FP" >> "$GITHUB_ENV"
+          echo "Verified F-Droid Repo Fingerprint: $FP"
+
+      - name: Download latest DocPix.apk releases from GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          out_dir = Path("fdroid/repo")
+          out_dir.mkdir(parents=True, exist_ok=True)
+
+          raw = subprocess.check_output(
+              ["gh", "release", "list", "--repo", repo, "--limit", "5", "--json", "tagName,isDraft,isPrerelease"],
+              text=True,
+          )
+          releases = [r for r in json.loads(raw) if not r.get("isDraft") and not r.get("isPrerelease")]
+          downloaded = 0
+          for rel in releases:
+              if downloaded >= 2:
+                  break
+              tag = rel["tagName"]
+              tmp_dir = Path("tmp_dl") / tag
+              tmp_dir.mkdir(parents=True, exist_ok=True)
+              res = subprocess.run(
+                  ["gh", "release", "download", tag, "--repo", repo, "--pattern", "DocPix.apk", "--dir", str(tmp_dir)],
+                  capture_output=True,
+                  text=True,
+              )
+              apk_src = tmp_dir / "DocPix.apk"
+              if res.returncode == 0 and apk_src.exists():
+                  safe_tag = tag.lstrip("v").replace("/", "_")
+                  dst = out_dir / f"com.mediaforge.studio_{safe_tag}.apk"
+                  apk_src.replace(dst)
+                  print(f"Downloaded {tag} -> {dst} ({dst.stat().st_size} bytes)")
+                  downloaded += 1
+          if downloaded == 0:
+              print("ERROR: No DocPix.apk asset found in recent GitHub Releases!", file=sys.stderr)
+              sys.exit(1)
+          PY
+
+      - name: Prepare F-Droid config & Fastlane metadata
+        env:
+          FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
+          FDROID_KEY_PASS: ${{ secrets.FDROID_KEY_PASS }}
+        run: |
+          cp -r fastlane/metadata/android/* fdroid/metadata/com.mediaforge.studio/
+          cp fdroid/repo-icon.png fdroid/repo/icons/repo-icon.png
+          cat > fdroid/config.yml <<EOF
+          repo_url: "https://rtbrnjn.github.io/NexaKit/fdroid/repo"
+          repo_name: "DocPix F-Droid Repo"
+          repo_icon: "repo-icon.png"
+          repo_description: >-
+            Repository F-Droid resmi untuk DocPix — 19 alat PDF offline, Scanner Dokumen,
+            Media Lab Pro (Compressor, Mockup Studio Pro, Collage Studio Pro), dan AI Studio.
+          archive_older: 0
+          keystore: "keystore.jks"
+          repo_keyalias: "fdroidrepo"
+          keystorepass: "${FDROID_KEYSTORE_PASS}"
+          keypass: "${FDROID_KEY_PASS}"
+          sdk_path: "${SDK_ROOT}"
+          EOF
+          chmod 600 fdroid/config.yml
+
+      - name: Generate & sign F-Droid repository index (v1 + v2)
+        working-directory: fdroid
+        run: |
+          fdroid update --pretty --verbose
+          ls -lh repo/
+
+      - name: Build DocPix F-Droid landing page & QR code
+        run: |
+          python3 fdroid/build_site.py
+          ls -lh public/ public/fdroid/repo/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
