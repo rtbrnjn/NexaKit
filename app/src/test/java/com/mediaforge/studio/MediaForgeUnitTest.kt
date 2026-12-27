@@ -12,18 +12,27 @@ import com.mediaforge.studio.data.BackdropTheme
 import com.mediaforge.studio.data.DEFAULT_MODEL
 import com.mediaforge.studio.data.RECOMMENDED_MODELS
 import com.mediaforge.studio.data.ThemeMode
+import com.mediaforge.studio.data.UiStyle
 import com.mediaforge.studio.data.UpdateChecker
 import com.mediaforge.studio.data.migrateStoredModel
+import com.mediaforge.studio.media.CanvasPattern
 import com.mediaforge.studio.media.CanvasRatio
 import com.mediaforge.studio.media.CollageAspect
+import com.mediaforge.studio.media.CollageCaptionStyle
+import com.mediaforge.studio.media.CollageFilter
+import com.mediaforge.studio.media.CollageGradientPreset
 import com.mediaforge.studio.media.CollagePhotoMode
 import com.mediaforge.studio.media.CollageRatioCategory
 import com.mediaforge.studio.media.CollageRenderer
+import com.mediaforge.studio.media.CollageStyle
 import com.mediaforge.studio.media.CompressOptions
 import com.mediaforge.studio.media.CompressionPreset
+import com.mediaforge.studio.media.DeviceFinish
 import com.mediaforge.studio.media.DeviceFrameStyle
 import com.mediaforge.studio.media.ImageCompressor
+import com.mediaforge.studio.media.MockupParams
 import com.mediaforge.studio.media.MockupRenderer
+import com.mediaforge.studio.media.MockupTemplate
 import com.mediaforge.studio.media.STUDIO_SOLID_PRESETS
 import com.mediaforge.studio.media.TargetSizePreset
 import com.mediaforge.studio.pdf.DiffLineKind
@@ -292,10 +301,21 @@ class MediaForgeUnitTest {
                 DeviceFrameStyle.FRAMELESS_GLASS,
                 DeviceFrameStyle.BROWSER_WINDOW,
                 DeviceFrameStyle.LAPTOP_STUDIO,
-                DeviceFrameStyle.TABLET
+                DeviceFrameStyle.TABLET,
+                DeviceFrameStyle.PERSPECTIVE_3D,
+                DeviceFrameStyle.POLAROID_CARD,
+                DeviceFrameStyle.GLASS_BENTO
             ),
             DeviceFrameStyle.entries
         )
+        assertEquals(4, DeviceFinish.entries.size)
+        assertEquals(5, CanvasPattern.entries.size)
+        assertEquals(5, MockupTemplate.entries.size)
+        assertEquals(10, CollageStyle.entries.size)
+        assertEquals(7, CollageFilter.entries.size)
+        assertEquals(7, CollageGradientPreset.entries.size)
+        assertEquals(3, CollageCaptionStyle.entries.size)
+        assertTrue(MockupParams().applyTemplate(MockupTemplate.KEYNOTE_3D).frameStyle == DeviceFrameStyle.PERSPECTIVE_3D)
         assertTrue(STUDIO_SOLID_PRESETS.any { it.color == 0xFFFFD1DC.toInt() && it.label.contains("Pink", ignoreCase = true) })
         assertTrue(STUDIO_SOLID_PRESETS.any { it.color == 0xFF0B0E13.toInt() })
         assertTrue(STUDIO_SOLID_PRESETS.any { it.color == 0xFFFFFFFF.toInt() })
@@ -626,5 +646,35 @@ class MediaForgeUnitTest {
         assertEquals(1f, norm.first().last().y, 0.001f)
 
         assertEquals(5, BackdropTheme.entries.size)
+    }
+
+    @Test
+    fun uiStylesAndPalettes_provideDistinctGlassMaterialAndEditorialThemes() {
+        assertEquals(
+            listOf("Liquid Glass", "Material 3", "Editorial"),
+            UiStyle.entries.map { it.label }
+        )
+        val glassDark = com.mediaforge.studio.ui.theme.paletteFor(dark = true, uiStyle = UiStyle.LIQUID_GLASS)
+        val matDark = com.mediaforge.studio.ui.theme.paletteFor(dark = true, uiStyle = UiStyle.MATERIAL_SOLID)
+        val editDark = com.mediaforge.studio.ui.theme.paletteFor(dark = true, uiStyle = UiStyle.EDITORIAL_PAPER)
+        val glassLight = com.mediaforge.studio.ui.theme.paletteFor(dark = false, uiStyle = UiStyle.LIQUID_GLASS)
+        val matLight = com.mediaforge.studio.ui.theme.paletteFor(dark = false, uiStyle = UiStyle.MATERIAL_SOLID)
+        val editLight = com.mediaforge.studio.ui.theme.paletteFor(dark = false, uiStyle = UiStyle.EDITORIAL_PAPER)
+
+        assertEquals(UiStyle.LIQUID_GLASS, glassDark.uiStyle)
+        assertEquals(UiStyle.MATERIAL_SOLID, matDark.uiStyle)
+        assertEquals(UiStyle.EDITORIAL_PAPER, editDark.uiStyle)
+
+        // Material 3 and Editorial must use opaque solid cards (alpha == 1f) while Liquid Glass stays translucent (< 1f)
+        assertTrue(glassDark.cardFill.alpha < 0.5f)
+        assertTrue(glassLight.cardFill.alpha < 0.6f)
+        assertEquals(1f, matDark.cardFill.alpha, 0.001f)
+        assertEquals(1f, matLight.cardFill.alpha, 0.001f)
+        assertEquals(1f, editDark.cardFill.alpha, 0.001f)
+        assertEquals(1f, editLight.cardFill.alpha, 0.001f)
+
+        // Distinct accent & background identities across themes
+        assertFalse(matLight.bg == editLight.bg)
+        assertFalse(matDark.cyan == editDark.cyan)
     }
 }

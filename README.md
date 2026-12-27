@@ -6,20 +6,31 @@ Designed around **Zero-Blur Crystal Clear Liquid Glass (iOS 26 Style)** (`#070B1
 
 ---
 
-## Download & Install APK (`v1.6.3`)
+## Download & Install APK (`v1.6.4`)
 
-- **Direct Download (`v1.6.3`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.3/DocPix.apk)
+- **Direct Download (`v1.6.4`):** [DocPix.apk](https://github.com/rtbrnjn/NexaKit/releases/download/v1.6.4/DocPix.apk)
 - **All Releases:** [GitHub Releases](https://github.com/rtbrnjn/NexaKit/releases)
 - **Design System (`DESIGN.md` & Stitch Canvas):** [DocPix UI Upgrade on Stitch Canvas](https://stitch.google.com/projects/16712739461915724172)
 
 ### Panduan Instalasi Cepat
 1. Unduh `DocPix.apk` dari halaman Releases di atas (atau cukup tekan **"Update Sekarang"** langsung dari dalam aplikasi DocPix v1.4.8+ untuk unduh & instalasi otomatis!).
 2. Buka file APK di perangkat Android Anda (Android 8.0 / API 26+). Jika diminta, izinkan *Install from unknown sources*.
-3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.6.2** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
+3. Pengguna **NexaKit v1.2.0 – v1.4.1** dan **DocPix v1.4.2 – v1.6.3** yang memakai rilis signed dari GitHub dapat langsung menimpa instalasi lama tanpa menghapus data atau API Key tersimpan (`applicationId` dan keystore release tetap sama).
 
 ---
 
-## What's New in v1.6.3 ("Real PDF Text Editor 2.0, 19 PDF Tools, Stitch Liquid Glass Icon, Pinch/Zoom Collage, Mockup Pro & Simplified Settings")
+## What's New in v1.6.4 ("Fluid Water Navbar, 2 Non-Glass Themes, Zero-Leak Haptic Toggle & Pro Mockup/Collage Studio")
+- **Animasi Cair Seperti Air pada Bottom Navigation Bar:** Lensa aktif navbar bawah kini memakai fisika pegas ganda (*leading meniscus + elastic trailing tail*) yang meregang membentuk jembatan tetesan air organik, menyempit di bagian pinggang, memunculkan riak air (*ripple*) halus, dan memantul lembut seperti tetesan air sungguhan baik saat **diseret dengan jari (drag/scrub)** maupun saat **diketuk manual** berpindah tab.
+- **2 Tema Non-Liquid-Glass Baru di Pengaturan (`Gaya Tema`):**
+  - **Material 3 (`MATERIAL_SOLID`):** Permukaan solid modern yang bersih, tajam, kontras tinggi, dengan aksen biru kobalt tanpa efek kaca transparan maupun bola aurora.
+  - **Editorial (`EDITORIAL_PAPER`):** Nuansa kertas matte hangat (*warm cream* Light / *rich espresso* Dark) beraksen terakota & amber yang nyaman dibaca dan berkarakter majalah.
+  - Tema **Liquid Glass** (kaca bening `0px` blur + 5 latar Aurora) tetap tersedia sebagai opsi utama.
+- **Perbaikan Tuntas Sakelar Haptic (`0%` Bocor Saat Pindah Tab):** Memperbaiki *stale closure* pada pengamat `HorizontalPager` sehingga mematikan **Getaran Haptic** di Settings kini 100% membungkam getaran saat loncat langsung antar tab (mis. Media Lab → Settings), saat menggeser layar, saat menggeser navbar, maupun saat mengetuk tombol — sekaligus menghilangkan getaran berlebih pada tab perantara saat loncat tab.
+- **Upgrade Besar Mockup Studio Pro & Collage Studio Pro (Jauh Melampaui Editor Galeri):**
+  - **Mockup Studio Pro:** Naik menjadi **9 bingkai perangkat** (+**3D Card** perspektif isometrik `Camera` dengan ketebalan sisi metalik, **Polaroid Print** klasik, dan **Glass Bento** ala keynote), **4 finish bodi metalik** (*Obsidian, Titanium, Silver, Gold*), **5 template studio 1-ketuk** (*App Launch, 3D Keynote, Store Promo, Polaroid, Minimalist*), **Auto Color Palette** (ekstraksi warna otomatis dari foto), **5 pola tekstur canvas** (*Dot Grid, Grid Studio, Diagonal, Spotlight*), dan **Stiker Badge Promo sudut** (`NEW`, `PRO`, `50% OFF`, atau teks kustom).
+  - **Collage Studio Pro:** Kini mendukung hingga **9 foto** dan **10 layout studio** (+**Film 35mm** lengkap lubang rol film & nomor frame, **Diagonal Split**, **Majalah Hero**, dan **Scrapbook** miring bertempel washi-tape), **7 filter warna studio** (*Cerah, Film Hangat, Sejuk, Noir B&W, Retro, Matte*), **6 latar gradasi studio**, slider **Bingkai Foto Cetak (Border)** & **Bayangan Kartu (Shadow)**, tekstur **Dot Grid**, **Balik Horizontal (Flip)** & **Acak Urutan (Shuffle)**, **3 gaya tipografi caption** (*Modern, Majalah Serif, Mesin Tik Mono*), serta **Stiker Stamp sudut**.
+
+## Highlights in v1.6.3 ("Real PDF Text Editor 2.0, 19 PDF Tools, Stitch Liquid Glass Icon, Pinch/Zoom Collage, Mockup Pro & Simplified Settings")
 - **Ikon Aplikasi Modern Liquid Glass Baru (Google Stitch Canvas):** Ikon Adaptif (`108dp` Vector Cosmic Aurora + Crystal Clear Document/Photo Prism) & Material You Monochrome dirancang selaras dengan UI Liquid Glass di dalam aplikasi, ditampilkan penuh warna di **About DocPix**.
 - **Real Edit Teks PDF 2.0 (`Edit PDF`):**
   - Ketuk langsung teks yang sudah ada di dalam PDF (ekstraksi `TextPosition` PDFBox + fallback ML Kit OCR otomatis untuk PDF scan) untuk **mengubah isi teks atau menghapus teks asli** dengan penutup warna kertas otomatis!

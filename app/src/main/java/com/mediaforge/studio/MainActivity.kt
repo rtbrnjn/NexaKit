@@ -11,12 +11,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,14 +66,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -85,6 +95,7 @@ import com.mediaforge.studio.core.Permissions
 import com.mediaforge.studio.core.SavedFile
 import com.mediaforge.studio.data.SettingsStore
 import com.mediaforge.studio.data.ThemeMode
+import com.mediaforge.studio.data.UiStyle
 import com.mediaforge.studio.ui.components.LiquidGlassBackdrop
 import com.mediaforge.studio.ui.components.LocalBackdropHazeState
 import com.mediaforge.studio.ui.components.LocalBackdropTheme
@@ -148,11 +159,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
+import kotlin.math.sign
 
-private object NoOpHapticFeedback : HapticFeedback {
-    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+/**
+ * Delegating [HapticFeedback] wrapper backed by live state so long-lived coroutines and child
+ * composables always respect the current haptic toggle immediately without stale captures.
+ */
+internal class ToggleableHapticFeedback(
+    private val delegate: HapticFeedback,
+    private val isEnabled: () -> Boolean
+) : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+        if (isEnabled()) {
+            delegate.performHapticFeedback(hapticFeedbackType)
+        }
+    }
 }
 
 private enum class TopTab(val label: String, val icon: ImageVector) {
@@ -173,6 +197,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleIncomingIntent(intent)
         setContent {
             val themeMode by settings.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val uiStyle by settings.uiStyle.collectAsState(initial = UiStyle.LIQUID_GLASS)
             val dark = isThemeDark(themeMode)
 
             SideEffect {
@@ -184,7 +209,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
 
-            MediaForgeTheme(themeMode = themeMode) {
+            MediaForgeTheme(themeMode = themeMode, uiStyle = uiStyle) {
                 MediaForgeRoot(settings = settings, coordinator = coordinator)
             }
         }
@@ -236,8 +261,9 @@ private fun MediaForgeRoot(
     val settingsVm: SettingsViewModel = viewModel()
     val backdropTheme by settingsVm.backdropTheme.collectAsState()
     val hapticsEnabled by settingsVm.hapticsEnabled.collectAsState()
-    val activeHaptics: HapticFeedback = remember(hapticsEnabled, systemHaptics) {
-        if (hapticsEnabled) systemHaptics else NoOpHapticFeedback
+    val hapticsEnabledState = rememberUpdatedState(hapticsEnabled)
+    val activeHaptics: HapticFeedback = remember(systemHaptics) {
+        ToggleableHapticFeedback(systemHaptics) { hapticsEnabledState.value }
     }
     val haptics = activeHaptics
     val compressorVm: CompressorViewModel = viewModel()
@@ -306,6 +332,7 @@ private fun MediaForgeRoot(
     }
 
     var lastHapticPage by remember { mutableIntStateOf(0) }
+    var isProgrammaticTabScroll by remember { mutableStateOf(false) }
 
     fun fireNavHaptic(targetPage: Int) {
         if (targetPage != lastHapticPage) {
@@ -314,7 +341,7 @@ private fun MediaForgeRoot(
         }
     }
 
-    // Fire haptic instantaneously when crossing the midpoint of a screen swipe (zero settledPage lag).
+    // Fire haptic only on real manual screen swipes (never on programmatic tab jumps or when haptics are disabled).
     LaunchedEffect(pagerState) {
         snapshotFlow {
             (pagerState.currentPage + pagerState.currentPageOffsetFraction)
@@ -324,7 +351,11 @@ private fun MediaForgeRoot(
             .distinctUntilChanged()
             .drop(1)
             .collect { crossedPage ->
-                fireNavHaptic(crossedPage)
+                if (!isProgrammaticTabScroll) {
+                    fireNavHaptic(crossedPage)
+                } else {
+                    lastHapticPage = crossedPage
+                }
             }
     }
 
@@ -335,7 +366,7 @@ private fun MediaForgeRoot(
     }
 
     fun navigateTo(tab: TopTab, resetToRoot: Boolean = false) {
-        // Instant 0ms haptic feedback on tap before scroll animation begins.
+        // Instant 0ms haptic feedback on tap (automatically silenced when haptics toggle is OFF).
         if (tab.ordinal != lastHapticPage || resetToRoot) {
             lastHapticPage = tab.ordinal
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -349,10 +380,15 @@ private fun MediaForgeRoot(
             }
         }
         scope.launch {
-            pagerState.animateScrollToPage(
-                page = tab.ordinal,
-                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f)
-            )
+            isProgrammaticTabScroll = true
+            try {
+                pagerState.animateScrollToPage(
+                    page = tab.ordinal,
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 360f)
+                )
+            } finally {
+                isProgrammaticTabScroll = false
+            }
         }
     }
 
@@ -587,6 +623,8 @@ private fun LiquidGlassBottomBar(
 ) {
     val tabs = TopTab.entries
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
+    val accentColor = Glass.Cyan
     val dockShape = RoundedCornerShape(32.dp)
     val pillShape = RoundedCornerShape(24.dp)
     val density = LocalDensity.current
@@ -596,23 +634,48 @@ private fun LiquidGlassBottomBar(
 
     val scrubBloom by animateFloatAsState(
         targetValue = if (isScrubbing) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = 420f),
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 360f),
         label = "dockScrubBloom"
     )
 
-    val highlightedIndex by remember(pagerState, isScrubbing) {
+    val rawProgress by remember(pagerState, isScrubbing) {
         derivedStateOf {
-            val raw = if (isScrubbing) {
-                scrubProgress
+            if (isScrubbing) {
+                scrubProgress.coerceIn(0f, tabs.lastIndex.toFloat())
             } else {
-                pagerState.currentPage + pagerState.currentPageOffsetFraction
+                (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                    .coerceIn(0f, tabs.lastIndex.toFloat())
             }
-            raw.roundToInt().coerceIn(0, tabs.lastIndex)
         }
     }
 
-    val pillFill = clearLiquidLensBrush(isDark = isDark, boosted = isScrubbing)
-    val pillBorder = diagonalGlassBorder(isDark = isDark, strong = true)
+    // Dual-spring fluid water physics: leading meniscus surges ahead while trailing tail stretches & jiggles like liquid!
+    val waterLead by animateFloatAsState(
+        targetValue = rawProgress,
+        animationSpec = spring(dampingRatio = 0.56f, stiffness = 480f),
+        label = "waterLead"
+    )
+    val waterTail by animateFloatAsState(
+        targetValue = rawProgress,
+        animationSpec = spring(dampingRatio = 0.44f, stiffness = 165f),
+        label = "waterTail"
+    )
+
+    val highlightedIndex by remember(rawProgress) {
+        derivedStateOf { rawProgress.roundToInt().coerceIn(0, tabs.lastIndex) }
+    }
+
+    // Subtle concentric water ripple wave triggered on every tab change (manual tap, scrub, or swipe).
+    val rippleAnim = remember { Animatable(1f) }
+    var rippleSeed by remember { mutableIntStateOf(0) }
+    LaunchedEffect(highlightedIndex, rippleSeed) {
+        if (rippleSeed > 0 || highlightedIndex != 0) {
+            rippleAnim.snapTo(0f)
+            rippleAnim.animateTo(1f, tween(durationMillis = 440, easing = FastOutSlowInEasing))
+        }
+    }
+
+    val dropletPath = remember { Path() }
 
     BoxWithConstraints(
         modifier
@@ -626,7 +689,7 @@ private fun LiquidGlassBottomBar(
     ) {
         val tabWidth = maxWidth / tabs.size
         val tabWidthPx = with(density) { tabWidth.toPx() }.coerceAtLeast(1f)
-        val liftPx = with(density) { 1.5.dp.toPx() }
+        val liftPx = with(density) { 1.8.dp.toPx() }
 
         Box(
             Modifier
@@ -639,6 +702,7 @@ private fun LiquidGlassBottomBar(
                             val p = ((startOffset.x - tabWidthPx * 0.5f) / tabWidthPx)
                                 .coerceIn(0f, tabs.lastIndex.toFloat())
                             scrubProgress = p
+                            rippleSeed++
                             onScrubPage(p.roundToInt().coerceIn(0, tabs.lastIndex))
                         },
                         onHorizontalDrag = { change, _ ->
@@ -651,6 +715,7 @@ private fun LiquidGlassBottomBar(
                         onDragEnd = {
                             val finalIdx = scrubProgress.roundToInt().coerceIn(0, tabs.lastIndex)
                             isScrubbing = false
+                            rippleSeed++
                             onSelect(tabs[finalIdx])
                         },
                         onDragCancel = {
@@ -659,48 +724,225 @@ private fun LiquidGlassBottomBar(
                     )
                 }
         ) {
-            // Crystal Clear iPhone Liquid Lens Pill: bright transparent (NEVER blackened), blooms & slides 1:1 with finger scrub or pager swipe.
-            Box(
-                Modifier
-                    .graphicsLayer {
-                        val rawProgress = if (isScrubbing) {
-                            scrubProgress
-                        } else {
-                            (pagerState.currentPage + pagerState.currentPageOffsetFraction)
-                                .coerceIn(0f, tabs.lastIndex.toFloat())
-                        }
-                        val distFromRest = abs(rawProgress - rawProgress.roundToInt())
-                        val morph = sin(distFromRest * Math.PI.toFloat())
-                        translationX = tabWidthPx * rawProgress
-                        scaleX = 1f + 0.14f * morph + 0.05f * scrubBloom
-                        scaleY = 1f - 0.06f * morph + 0.08f * scrubBloom
+            // Organic Fluid Water Droplet Lens: stretches into a surface-tension bridge & wobbles like real water on tap & drag!
+            Canvas(Modifier.fillMaxSize()) {
+                val lead = waterLead.coerceIn(-0.12f, tabs.lastIndex + 0.12f)
+                val tail = waterTail.coerceIn(-0.12f, tabs.lastIndex + 0.12f)
+                val delta = lead - tail
+                val stretch = abs(delta).coerceIn(0f, 1.45f)
+                val stretchNorm = (stretch / 1.45f).coerceIn(0f, 1f)
+
+                val minPos = min(lead, tail)
+                val maxPos = max(lead, tail)
+                // Cap maximum bridge span so rapid 0 -> 3 jumps keep a cohesive teardrop body
+                val spanPositions = (maxPos - minPos).coerceAtMost(0.92f)
+                val anchorLeftPos = if (delta >= 0f) maxPos - spanPositions else minPos
+                val anchorRightPos = anchorLeftPos + spanPositions
+
+                val bloomPadX = tabWidthPx * 0.03f * scrubBloom
+                val leftX = (anchorLeftPos * tabWidthPx - bloomPadX).coerceIn(0f, size.width - tabWidthPx * 0.5f)
+                val rightX = ((anchorRightPos + 1f) * tabWidthPx + bloomPadX).coerceIn(leftX + tabWidthPx * 0.6f, size.width)
+
+                val basePadY = (1.dp.toPx() * (1f - scrubBloom)).coerceAtLeast(0f)
+                val topY = basePadY
+                val botY = (size.height - basePadY).coerceAtLeast(topY + 12f)
+                val pillH = botY - topY
+                val midY = (topY + botY) * 0.5f
+                val midX = (leftX + rightX) * 0.5f
+
+                // Volume-conserving meniscus waist pinch + subtle directional teardrop bulge toward moving leading edge
+                val waistPinch = pillH * 0.17f * stretchNorm
+                val leadBulge = pillH * 0.055f * stretchNorm * sign(delta)
+                val leftHalfH = (pillH * 0.5f - leadBulge).coerceIn(pillH * 0.36f, pillH * 0.52f)
+                val rightHalfH = (pillH * 0.5f + leadBulge).coerceIn(pillH * 0.36f, pillH * 0.52f)
+                val rLeft = min(leftHalfH, (rightX - leftX) * 0.42f)
+                val rRight = min(rightHalfH, (rightX - leftX) * 0.42f)
+
+                dropletPath.reset()
+                // Left rounded water cap
+                dropletPath.arcTo(
+                    rect = Rect(leftX, midY - leftHalfH, leftX + rLeft * 2f, midY + leftHalfH),
+                    startAngleDegrees = 90f,
+                    sweepAngleDegrees = 180f,
+                    forceMoveTo = false
+                )
+                // Top organic water surface meniscus curve (pinches gracefully in middle while stretching)
+                dropletPath.cubicTo(
+                    leftX + rLeft + (midX - (leftX + rLeft)) * 0.55f, midY - leftHalfH,
+                    midX - (rightX - leftX) * 0.12f, topY + waistPinch,
+                    midX, topY + waistPinch
+                )
+                dropletPath.cubicTo(
+                    midX + (rightX - leftX) * 0.12f, topY + waistPinch,
+                    rightX - rRight - ((rightX - rRight) - midX) * 0.55f, midY - rightHalfH,
+                    rightX - rRight, midY - rightHalfH
+                )
+                // Right rounded water cap
+                dropletPath.arcTo(
+                    rect = Rect(rightX - rRight * 2f, midY - rightHalfH, rightX, midY + rightHalfH),
+                    startAngleDegrees = 270f,
+                    sweepAngleDegrees = 180f,
+                    forceMoveTo = false
+                )
+                // Bottom organic water surface meniscus curve
+                dropletPath.cubicTo(
+                    rightX - rRight - ((rightX - rRight) - midX) * 0.55f, midY + rightHalfH,
+                    midX + (rightX - leftX) * 0.12f, botY - waistPinch,
+                    midX, botY - waistPinch
+                )
+                dropletPath.cubicTo(
+                    midX - (rightX - leftX) * 0.12f, botY - waistPinch,
+                    leftX + rLeft + (midX - (leftX + rLeft)) * 0.55f, midY + leftHalfH,
+                    leftX + rLeft, midY + leftHalfH
+                )
+                dropletPath.close()
+
+                val boost = 1f + 0.24f * scrubBloom + 0.16f * stretchNorm
+                val fillBrush = if (!isGlass) {
+                    val topA = ((if (isDark) 0.30f else 0.18f) * boost).coerceAtMost(0.45f)
+                    val midA = ((if (isDark) 0.16f else 0.10f) * boost).coerceAtMost(0.28f)
+                    val botA = ((if (isDark) 0.24f else 0.14f) * boost).coerceAtMost(0.36f)
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.00f to accentColor.copy(alpha = topA),
+                            0.55f to accentColor.copy(alpha = midA),
+                            1.00f to accentColor.copy(alpha = botA)
+                        ),
+                        startY = topY,
+                        endY = botY
+                    )
+                } else if (isDark) {
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.00f to Color.White.copy(alpha = (0.24f * boost).coerceAtMost(0.38f)),
+                            0.50f to Color.White.copy(alpha = (0.06f * boost).coerceAtMost(0.15f)),
+                            1.00f to Color.White.copy(alpha = (0.12f * boost).coerceAtMost(0.24f))
+                        ),
+                        startY = topY,
+                        endY = botY
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.00f to Color.White.copy(alpha = (0.72f * boost).coerceAtMost(0.92f)),
+                            0.54f to Color.White.copy(alpha = (0.26f * boost).coerceAtMost(0.46f)),
+                            1.00f to Color.White.copy(alpha = (0.48f * boost).coerceAtMost(0.68f))
+                        ),
+                        startY = topY,
+                        endY = botY
+                    )
+                }
+
+                clipPath(dropletPath) {
+                    drawPath(path = dropletPath, brush = fillBrush)
+
+                    // Shifting internal water refraction caustic dome near leading edge
+                    val causticX = (midX + delta * tabWidthPx * 0.22f).coerceIn(leftX + rLeft * 0.6f, rightX - rRight * 0.6f)
+                    val causticR = (pillH * (0.78f + 0.18f * stretchNorm)).coerceAtLeast(12f)
+                    val causticColor = if (!isGlass) {
+                        accentColor.copy(alpha = if (isDark) 0.24f else 0.14f)
+                    } else if (isDark) {
+                        Color.White.copy(alpha = 0.22f)
+                    } else {
+                        Color.White.copy(alpha = 0.62f)
                     }
-                    .width(tabWidth)
-                    .fillMaxHeight()
-                    .clip(pillShape)
-                    .background(pillFill)
-                    .topGlassSpecularHighlight(isDark = isDark, strong = true)
-                    .border(1.dp, pillBorder, pillShape)
-            )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(causticColor, Color.Transparent),
+                            center = Offset(causticX, topY + pillH * 0.22f),
+                            radius = causticR
+                        ),
+                        radius = causticR,
+                        center = Offset(causticX, topY + pillH * 0.22f)
+                    )
+
+                    // Expanding water surface ripple on tap / tab arrival
+                    val rp = rippleAnim.value
+                    if (rp in 0.001f..0.995f) {
+                        val rippleR = (tabWidthPx * 0.18f + tabWidthPx * 0.72f * rp).coerceAtLeast(4f)
+                        val rippleAlpha = (1f - rp) * (if (!isGlass) 0.34f else if (isDark) 0.30f else 0.58f)
+                        drawCircle(
+                            color = if (!isGlass) accentColor.copy(alpha = rippleAlpha) else Color.White.copy(alpha = rippleAlpha),
+                            radius = rippleR,
+                            center = Offset(midX, midY),
+                            style = Stroke(width = (2.2.dp.toPx() * (1f - rp * 0.55f)).coerceAtLeast(1f))
+                        )
+                    }
+
+                    // Top glossy liquid surface meniscus highlight ribbon
+                    val highlightAlpha = if (!isGlass) (if (isDark) 0.32f else 0.22f) else (if (isDark) 0.58f else 0.96f)
+                    drawLine(
+                        brush = Brush.horizontalGradient(
+                            colorStops = arrayOf(
+                                0.00f to Color.Transparent,
+                                0.20f to Color.White.copy(alpha = highlightAlpha),
+                                0.50f to Color.White.copy(alpha = (highlightAlpha * 1.15f).coerceAtMost(1f)),
+                                0.80f to Color.White.copy(alpha = highlightAlpha),
+                                1.00f to Color.Transparent
+                            ),
+                            startX = leftX + rLeft * 0.4f,
+                            endX = rightX - rRight * 0.4f
+                        ),
+                        start = Offset(leftX + rLeft * 0.55f, topY + waistPinch * 0.5f + 1.5.dp.toPx()),
+                        end = Offset(rightX - rRight * 0.55f, topY + waistPinch * 0.5f + 1.5.dp.toPx()),
+                        strokeWidth = 1.4.dp.toPx()
+                    )
+                }
+
+                // Crisp specular surface-tension rim around the organic droplet
+                val rimBrush = if (!isGlass) {
+                    Brush.linearGradient(
+                        colors = listOf(
+                            accentColor.copy(alpha = if (isDark) 0.72f else 0.58f),
+                            accentColor.copy(alpha = if (isDark) 0.34f else 0.28f)
+                        ),
+                        start = Offset(leftX, topY),
+                        end = Offset(rightX, botY)
+                    )
+                } else if (isDark) {
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.66f),
+                            Color.White.copy(alpha = 0.28f),
+                            Color.White.copy(alpha = 0.18f)
+                        ),
+                        start = Offset(leftX, topY),
+                        end = Offset(rightX, botY)
+                    )
+                } else {
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.98f),
+                            Color.White.copy(alpha = 0.78f),
+                            Color(0xFF0F172A).copy(alpha = 0.12f)
+                        ),
+                        start = Offset(leftX, topY),
+                        end = Offset(rightX, botY)
+                    )
+                }
+                drawPath(
+                    path = dropletPath,
+                    brush = rimBrush,
+                    style = Stroke(width = 1.15.dp.toPx())
+                )
+            }
 
             Row(Modifier.fillMaxSize()) {
                 tabs.forEachIndexed { index, tab ->
                     val selected = index == highlightedIndex
+                    val selectedTint = if (isGlass) Glass.TextPrimary else Glass.Cyan
                     val interaction = remember { MutableInteractionSource() }
                     Column(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(pillShape)
-                            .clickable(interactionSource = interaction, indication = null) { onSelect(tab) }
+                            .clickable(interactionSource = interaction, indication = null) {
+                                rippleSeed++
+                                onSelect(tab)
+                            }
                             .graphicsLayer {
-                                val rawProgress = if (isScrubbing) {
-                                    scrubProgress
-                                } else {
-                                    (pagerState.currentPage + pagerState.currentPageOffsetFraction)
-                                        .coerceIn(0f, tabs.lastIndex.toFloat())
-                                }
-                                val proximity = (1f - abs(rawProgress - index)).coerceIn(0f, 1f)
+                                val proximity = (1f - abs(waterLead - index)).coerceIn(0f, 1f)
                                 val s = 0.93f + 0.11f * proximity
                                 scaleX = s
                                 scaleY = s
@@ -713,7 +955,7 @@ private fun LiquidGlassBottomBar(
                         Icon(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
-                            tint = if (selected) Glass.TextPrimary else Glass.TextSecondary,
+                            tint = if (selected) selectedTint else Glass.TextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.height(3.dp))
@@ -721,7 +963,7 @@ private fun LiquidGlassBottomBar(
                             text = tab.label,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) Glass.TextPrimary else Glass.TextSecondary,
+                            color = if (selected) selectedTint else Glass.TextSecondary,
                             maxLines = 1
                         )
                     }

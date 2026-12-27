@@ -399,11 +399,14 @@ private fun PdfHubGrid(
                                 Modifier
                                     .size(24.dp)
                                     .clip(CircleShape)
-                                    .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
+                                    .background(
+                                        if (!Glass.IsGlass) Glass.CardFillSubtle
+                                        else if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f)
+                                    )
                                     .border(1.dp, diagonalGlassBorder(isDark = isDark), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("${tools.size}", style = Glass.MonoSmall, color = Glass.TextPrimary)
+                                Text("${tools.size}", style = Glass.MonoSmall, color = if (Glass.IsGlass) Glass.TextPrimary else Glass.Cyan)
                             }
                         }
                         tools.chunked(2).forEach { pair ->
@@ -489,17 +492,21 @@ private fun CenteredPdfToolCard(
             )
             if (featured && tool.pillTag != null) {
                 Spacer(Modifier.height(10.dp))
+                val isGlass = Glass.IsGlass
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
-                        .border(1.dp, diagonalGlassBorder(isDark = isDark), RoundedCornerShape(50))
+                        .background(
+                            if (!isGlass) Glass.Cyan.copy(alpha = if (isDark) 0.20f else 0.12f)
+                            else if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f)
+                        )
+                        .border(1.dp, diagonalGlassBorder(isDark = isDark, strong = !isGlass), RoundedCornerShape(50))
                         .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text(
                         tool.pillTag,
                         style = MaterialTheme.typography.labelMedium,
-                        color = Glass.TextPrimary
+                        color = if (isGlass) Glass.TextPrimary else Glass.Cyan
                     )
                 }
             }

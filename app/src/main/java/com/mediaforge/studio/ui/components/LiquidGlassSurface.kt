@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mediaforge.studio.data.BackdropTheme
+import com.mediaforge.studio.data.UiStyle
 import com.mediaforge.studio.ui.theme.Glass
 import dev.chrisbanes.haze.HazeState
 
@@ -78,10 +80,17 @@ val LocalBackdropHazeState = compositionLocalOf<HazeState?> { null }
 /** Active ambient aurora backdrop theme provided at app root. */
 val LocalBackdropTheme = compositionLocalOf { BackdropTheme.AURORA }
 
-/** High-legibility frosted glass dialog container (95% Dark / 97% Light) with specular crystal rim. */
+/** High-legibility frosted glass or crisp solid dialog container adapted to active [UiStyle]. */
 @Composable
 fun Modifier.readableGlassDialog(shape: Shape = RoundedCornerShape(28.dp)): Modifier {
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
+    if (!isGlass) {
+        return this
+            .clip(shape)
+            .background(Glass.Surface)
+            .border(1.dp, Glass.Stroke, shape)
+    }
     val dialogBg = if (isDark) Color(0xF20D1422) else Color(0xF7F5F9FF)
     val dialogSheen = remember(isDark) {
         if (isDark) {
@@ -99,15 +108,21 @@ fun Modifier.readableGlassDialog(shape: Shape = RoundedCornerShape(28.dp)): Modi
         .border(1.dp, dialogBorder, shape)
 }
 
-/** Clean translucent sheet background for dialogs & modal sheets (no blur, readable over any content). */
+/** Clean translucent sheet or solid theme sheet background for dialogs & modal sheets. */
 @Composable
 fun plainGlassSheetColor(isDark: Boolean = Glass.IsDark): Color =
-    if (isDark) Color(0xE80C1220) else Color(0xF0F2F7FD)
+    if (!Glass.IsGlass) Glass.Surface
+    else if (isDark) Color(0xE80C1220) else Color(0xF0F2F7FD)
 
 @Composable
 fun plainGlassBorderColor(isDark: Boolean = Glass.IsDark, strong: Boolean = false): Color =
-    if (isDark) Color.White.copy(alpha = if (strong) 0.56f else 0.30f)
-    else Color.White.copy(alpha = if (strong) 0.98f else 0.86f)
+    if (!Glass.IsGlass) {
+        if (strong) Glass.Cyan.copy(alpha = 0.55f) else Glass.Stroke
+    } else if (isDark) {
+        Color.White.copy(alpha = if (strong) 0.56f else 0.30f)
+    } else {
+        Color.White.copy(alpha = if (strong) 0.98f else 0.86f)
+    }
 
 /**
  * Zero-Blur Pure Colorless Crystal Clear vertical glass sheen:
@@ -134,13 +149,22 @@ fun clearGlassFillBrush(isDark: Boolean = Glass.IsDark): Brush = remember(isDark
 }
 
 /**
- * Bright, transparent iPhone iOS 26 Clear Liquid Glass active lens fill (NEVER darkened or black!).
+ * Active lens fill: crystal clear white refraction in Liquid Glass mode, or vibrant tonal accent
+ * capsule in Material 3 & Editorial solid themes.
  */
 @Composable
-fun clearLiquidLensBrush(isDark: Boolean = Glass.IsDark, boosted: Boolean = false): Brush =
-    remember(isDark, boosted) {
+fun clearLiquidLensBrush(isDark: Boolean = Glass.IsDark, boosted: Boolean = false): Brush {
+    val isGlass = Glass.IsGlass
+    val accent = Glass.Cyan
+    return remember(isDark, boosted, isGlass, accent) {
         val boost = if (boosted) 1.24f else 1f
-        if (isDark) {
+        if (!isGlass) {
+            val topA = ((if (isDark) 0.28f else 0.16f) * boost).coerceAtMost(0.40f)
+            val botA = ((if (isDark) 0.18f else 0.11f) * boost).coerceAtMost(0.28f)
+            Brush.verticalGradient(
+                colors = listOf(accent.copy(alpha = topA), accent.copy(alpha = botA))
+            )
+        } else if (isDark) {
             Brush.verticalGradient(
                 colorStops = arrayOf(
                     0.00f to Color.White.copy(alpha = (0.22f * boost).coerceAtMost(0.36f)),
@@ -158,15 +182,21 @@ fun clearLiquidLensBrush(isDark: Boolean = Glass.IsDark, boosted: Boolean = fals
             )
         }
     }
+}
 
 /**
- * Crisp diagonal specular glass rim (`1.dp` border):
- * Pure colorless white refraction catching light from top-left to bottom-right.
+ * Crisp diagonal specular glass rim in Liquid Glass mode, or crisp solid surface stroke in
+ * Material 3 & Editorial themes.
  */
 @Composable
-fun diagonalGlassBorder(isDark: Boolean = Glass.IsDark, strong: Boolean = false): Brush =
-    remember(isDark, strong) {
-        if (isDark) {
+fun diagonalGlassBorder(isDark: Boolean = Glass.IsDark, strong: Boolean = false): Brush {
+    val isGlass = Glass.IsGlass
+    val stroke = Glass.Stroke
+    val accent = Glass.Cyan
+    return remember(isDark, strong, isGlass, stroke, accent) {
+        if (!isGlass) {
+            SolidColor(if (strong) accent.copy(alpha = if (isDark) 0.55f else 0.45f) else stroke)
+        } else if (isDark) {
             Brush.linearGradient(
                 colors = listOf(
                     Color.White.copy(alpha = if (strong) 0.62f else 0.38f),
@@ -184,10 +214,16 @@ fun diagonalGlassBorder(isDark: Boolean = Glass.IsDark, strong: Boolean = false)
             )
         }
     }
+}
 
 /** Draws a razor-crisp horizontal specular highlight along the top edge of a clear glass pane. */
-fun Modifier.topGlassSpecularHighlight(isDark: Boolean, strong: Boolean = false): Modifier =
-    this.drawWithCache {
+fun Modifier.topGlassSpecularHighlight(
+    isDark: Boolean,
+    strong: Boolean = false,
+    enabled: Boolean = true
+): Modifier {
+    if (!enabled) return this
+    return this.drawWithCache {
         val alpha = when {
             isDark && strong -> 0.56f
             isDark -> 0.34f
@@ -213,6 +249,7 @@ fun Modifier.topGlassSpecularHighlight(isDark: Boolean, strong: Boolean = false)
             )
         }
     }
+}
 
 /**
  * Subtle zero-blur vertical alpha fade at the extreme top and bottom viewport edges so scrolled
@@ -261,6 +298,25 @@ fun LiquidGlassBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val isDark = Glass.IsDark
+    val uiStyle = Glass.Style
+
+    // Non-Glass Themes (Material 3 Solid & Editorial Paper): crisp matte studio canvas with ZERO aurora orbs or glass dots.
+    if (uiStyle != UiStyle.LIQUID_GLASS) {
+        val topTone = Glass.Bg
+        val bottomTone = if (uiStyle == UiStyle.EDITORIAL_PAPER) {
+            if (isDark) Color(0xFF110E0B) else Color(0xFFECE4D5)
+        } else {
+            if (isDark) Color(0xFF0B0F17) else Color(0xFFE9EFF8)
+        }
+        Box(
+            modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(topTone, bottomTone)))
+        ) {
+            content()
+        }
+        return
+    }
 
     val (baseTop, baseMid, baseBot) = when (backdropTheme) {
         BackdropTheme.AURORA -> if (isDark) Triple(Color(0xFF070B14), Color(0xFF070B14), Color(0xFF050810))
@@ -443,6 +499,13 @@ fun Modifier.liquidGlassChrome(
     strongBorder: Boolean = false
 ): Modifier {
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
+    if (!isGlass) {
+        return this
+            .clip(shape)
+            .background(tintColor)
+            .border(1.dp, Glass.Stroke, shape)
+    }
     val chromeFill = remember(isDark) {
         if (isDark) {
             Brush.verticalGradient(
@@ -524,6 +587,7 @@ fun <T> GlassSegmentedBar(
     val shape = RoundedCornerShape(24.dp)
     val pillShape = RoundedCornerShape(20.dp)
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
     val haptics = LocalHapticFeedback.current
     val selectedIndex = items.indexOf(selected).coerceAtLeast(0)
 
@@ -551,13 +615,14 @@ fun <T> GlassSegmentedBar(
                     .fillMaxHeight()
                     .clip(pillShape)
                     .background(pillFill)
-                    .topGlassSpecularHighlight(isDark = isDark, strong = true)
+                    .topGlassSpecularHighlight(isDark = isDark, strong = true, enabled = isGlass)
                     .border(1.dp, pillBorder, pillShape)
             )
 
             Row(Modifier.fillMaxSize()) {
                 items.forEach { item ->
                     val isSelected = item == selected
+                    val selectedTint = if (isGlass) Glass.TextPrimary else Glass.Cyan
                     val interaction = remember { MutableInteractionSource() }
                     Row(
                         Modifier
@@ -577,13 +642,13 @@ fun <T> GlassSegmentedBar(
                         Icon(
                             icon(item),
                             null,
-                            tint = if (isSelected) Glass.TextPrimary else Glass.TextSecondary,
+                            tint = if (isSelected) selectedTint else Glass.TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(
                             label(item),
-                            color = if (isSelected) Glass.TextPrimary else Glass.TextSecondary,
+                            color = if (isSelected) selectedTint else Glass.TextSecondary,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             maxLines = 1,
@@ -613,14 +678,26 @@ fun LiquidGlassCard(
 ) {
     val shape = RoundedCornerShape(24.dp)
     val isDark = Glass.IsDark
-    val glassFill = clearGlassFillBrush(isDark = isDark)
-    val borderBrush = diagonalGlassBorder(isDark = isDark, strong = accent != null)
-
-    val surfaceModifier = modifier
-        .clip(shape)
-        .background(glassFill)
-        .topGlassSpecularHighlight(isDark = isDark, strong = accent != null)
-        .border(1.dp, borderBrush, shape)
+    val isGlass = Glass.IsGlass
+    val surfaceModifier = if (!isGlass) {
+        val borderColor = if (accent != null && accent != Glass.TextPrimary) {
+            accent.copy(alpha = if (isDark) 0.45f else 0.35f)
+        } else {
+            Glass.Stroke
+        }
+        modifier
+            .clip(shape)
+            .background(Glass.CardFill)
+            .border(1.dp, borderColor, shape)
+    } else {
+        val glassFill = clearGlassFillBrush(isDark = isDark)
+        val borderBrush = diagonalGlassBorder(isDark = isDark, strong = accent != null)
+        modifier
+            .clip(shape)
+            .background(glassFill)
+            .topGlassSpecularHighlight(isDark = isDark, strong = accent != null)
+            .border(1.dp, borderBrush, shape)
+    }
 
     val interactiveModifier = if (onClick != null) {
         val interaction = remember { MutableInteractionSource() }

@@ -142,15 +142,18 @@ class NexaKitMainNavigationUiTest {
         composeRule.onNodeWithContentDescription("AI Vault").performClick()
         composeRule.onNodeWithText("AI History Vault is empty").assertIsDisplayed()
 
-        // 4. Navigate to Settings, verify simplified collapsible layout, Background Theme, Haptic Toggle, About DocPix v1.6.3 + Stitch Icon, API Guide & Feedback Sheet
+        // 4. Navigate to Settings, verify simplified collapsible layout, Gaya Tema (Liquid Glass / Material 3 / Editorial), Background Theme, Haptic Toggle, About DocPix v1.6.4 + Stitch Icon, API Guide & Feedback Sheet
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("DocPix · Settings").assertIsDisplayed()
         composeRule.onNodeWithText("TAMPILAN & PENGALAMAN").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("GAYA TEMA").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Material 3").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Editorial").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("TEMA BACKGROUND").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Getaran Haptic").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("AI Studio & API Key").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Penyimpanan & Cache").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("DocPix v1.6.3 (Build 21)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("DocPix v1.6.4 (Build 22)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("DocPix app icon").assertIsDisplayed()
         composeRule.onNodeWithText("Cek Pembaruan").performScrollTo().assertIsDisplayed()
 
@@ -307,18 +310,22 @@ class LiquidGlassComponentsUiTest {
         }
 
         try {
-            com.mediaforge.studio.media.DeviceFrameStyle.entries.forEach { frame ->
+            // Verify all 9 Mockup frames, SmartPalette, patterns, finishes, and promo badges
+            com.mediaforge.studio.media.DeviceFrameStyle.entries.forEachIndexed { idx, frame ->
                 val out = com.mediaforge.studio.media.MockupRenderer.render(
                     product = src,
                     p = com.mediaforge.studio.media.MockupParams(
                         ratio = com.mediaforge.studio.media.CanvasRatio.LANDSCAPE,
                         frameStyle = frame,
-                        background = com.mediaforge.studio.media.MockBackground.BlurredImage,
+                        finish = com.mediaforge.studio.media.DeviceFinish.entries[idx % com.mediaforge.studio.media.DeviceFinish.entries.size],
+                        background = if (idx % 2 == 0) com.mediaforge.studio.media.MockBackground.SmartPalette else com.mediaforge.studio.media.MockBackground.BlurredImage,
+                        pattern = com.mediaforge.studio.media.CanvasPattern.entries[idx % com.mediaforge.studio.media.CanvasPattern.entries.size],
                         glassReflection = true,
                         scale = 1.08f,
                         tiltDegrees = 5f,
                         headline = "DocPix Studio",
-                        subtitle = "Liquid Glass",
+                        subtitle = "Pro Mockup",
+                        promoBadge = "NEW",
                         watermark = "@docpix"
                     ),
                     outWidth = 320
@@ -328,18 +335,25 @@ class LiquidGlassComponentsUiTest {
                 out.recycle()
             }
 
-            // Verify all 6 Collage layouts with up to 6 photos & per-cell manual pinch/zoom/pan/rotate
-            val sixPhotos = listOf(src, second, src, second, src, second)
-            com.mediaforge.studio.media.CollageStyle.entries.forEach { style ->
+            // Verify all 10 Collage layouts with up to 9 photos, 7 studio filters, gradients, borders, shadows, flipH & stamps
+            val ninePhotos = List(9) { if (it % 2 == 0) src else second }
+            com.mediaforge.studio.media.CollageStyle.entries.forEachIndexed { idx, style ->
                 val out = com.mediaforge.studio.media.CollageRenderer.render(
-                    photos = sixPhotos,
+                    photos = ninePhotos,
                     p = com.mediaforge.studio.media.CollageParams(
                         style = style,
                         aspect = com.mediaforge.studio.media.CollageAspect.SQUARE,
                         photoMode = com.mediaforge.studio.media.CollagePhotoMode.FILL,
-                        caption = "DocPix 6-Grid",
+                        globalFilter = com.mediaforge.studio.media.CollageFilter.entries[idx % com.mediaforge.studio.media.CollageFilter.entries.size],
+                        gradientPreset = com.mediaforge.studio.media.CollageGradientPreset.entries[idx % com.mediaforge.studio.media.CollageGradientPreset.entries.size],
+                        canvasDots = idx % 2 == 0,
+                        cellBorderWidth = 6f,
+                        cellShadow = 0.5f,
+                        caption = "DocPix 9-Grid",
+                        captionStyle = com.mediaforge.studio.media.CollageCaptionStyle.entries[idx % com.mediaforge.studio.media.CollageCaptionStyle.entries.size],
+                        stampTag = "✦ 2026",
                         cellTransforms = mapOf(
-                            0 to com.mediaforge.studio.media.CollageCellTransform(scale = 1.8f, offsetX = 0.2f, offsetY = -0.15f, rotationDeg = 90f)
+                            0 to com.mediaforge.studio.media.CollageCellTransform(scale = 1.8f, offsetX = 0.2f, offsetY = -0.15f, rotationDeg = 90f, flipH = true)
                         )
                     ),
                     outWidth = 320
@@ -817,5 +831,73 @@ class LiquidGlassComponentsUiTest {
         } finally {
             listOf(src, edited, reordered, cropped, metaOut, stripped).forEach { it.delete() }
         }
+    }
+
+    @Test
+    fun toggleableHapticFeedback_immediatelySilencesCapturedCallbacksWhenDisabled() {
+        var delegateCalls = 0
+        val delegate = object : androidx.compose.ui.hapticfeedback.HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: androidx.compose.ui.hapticfeedback.HapticFeedbackType) {
+                delegateCalls++
+            }
+        }
+        var enabled by mutableStateOf(true)
+        val stableHaptics = ToggleableHapticFeedback(delegate) { enabled }
+
+        // Even if a long-lived coroutine captured `stableHaptics` while enabled=true...
+        stableHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        org.junit.Assert.assertEquals(1, delegateCalls)
+
+        // ...switching enabled=false must immediately suppress all subsequent haptic triggers!
+        enabled = false
+        stableHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        stableHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        org.junit.Assert.assertEquals(1, delegateCalls)
+
+        // Re-enabling restores haptic feedback cleanly
+        enabled = true
+        stableHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        org.junit.Assert.assertEquals(2, delegateCalls)
+    }
+
+    @Test
+    fun nonLiquidGlassThemes_renderMaterialSolidAndEditorialPaperInLightAndDark() {
+        var activeStyle by mutableStateOf(com.mediaforge.studio.data.UiStyle.MATERIAL_SOLID)
+        var activeMode by mutableStateOf(ThemeMode.LIGHT)
+
+        composeRule.setContent {
+            MediaForgeTheme(themeMode = activeMode, uiStyle = activeStyle) {
+                LiquidGlassBackdrop {
+                    Column {
+                        LiquidGlassTopHeader(
+                            title = "Style: ${activeStyle.label}",
+                            subtitle = "Mode: ${activeMode.label}"
+                        )
+                        com.mediaforge.studio.ui.components.GlassCard {
+                            com.mediaforge.studio.ui.components.GlassChip(
+                                text = "Switch Style",
+                                selected = true,
+                                onClick = {
+                                    activeStyle = com.mediaforge.studio.data.UiStyle.EDITORIAL_PAPER
+                                    activeMode = ThemeMode.DARK
+                                }
+                            )
+                            com.mediaforge.studio.ui.components.GlassButton(
+                                text = "Solid Action",
+                                primary = true,
+                                onClick = {}
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Style: Material 3").assertIsDisplayed()
+        composeRule.onNodeWithText("Solid Action").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Switch Style").performClick()
+        composeRule.onNodeWithText("Style: Editorial").assertIsDisplayed()
+        composeRule.onNodeWithText("Mode: Dark").assertIsDisplayed()
     }
 }

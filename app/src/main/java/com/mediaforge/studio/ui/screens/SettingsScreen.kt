@@ -91,6 +91,7 @@ import com.mediaforge.studio.core.OutputKind
 import com.mediaforge.studio.core.Permissions
 import com.mediaforge.studio.core.Storage
 import com.mediaforge.studio.data.BackdropTheme
+import com.mediaforge.studio.data.UiStyle
 import com.mediaforge.studio.pdf.PdfPageMode
 import com.mediaforge.studio.ui.components.ChoiceRow
 import com.mediaforge.studio.ui.components.EngravedIconBadge
@@ -132,6 +133,7 @@ fun SettingsScreen(
     val topPadding = with(LocalDensity.current) { headerHeightPx.toDp() } + 10.dp
 
     val themeMode by vm.themeMode.collectAsState()
+    val uiStyle by vm.uiStyle.collectAsState()
     val backdropTheme by vm.backdropTheme.collectAsState()
     val hapticsEnabled by vm.hapticsEnabled.collectAsState()
     val aiPref by vm.aiPreference.collectAsState()
@@ -198,7 +200,7 @@ fun SettingsScreen(
                 .padding(top = topPadding, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. Appearance, Background Theme & Haptics (Clean Primary Card)
+            // 1. Appearance, UI Style (Liquid Glass / Material 3 / Editorial), Background Theme & Haptics
             GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
                 SectionLabel("Tampilan & Pengalaman")
                 Spacer(Modifier.height(10.dp))
@@ -206,49 +208,127 @@ fun SettingsScreen(
 
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("Tema Background", Modifier.weight(1f))
-                    Text(backdropTheme.label, style = MaterialTheme.typography.labelSmall, color = Glass.Cyan)
+                    SectionLabel("Gaya Tema", Modifier.weight(1f))
+                    Text(uiStyle.label, style = MaterialTheme.typography.labelSmall, color = Glass.Cyan)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalCarouselScroll(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    BackdropTheme.entries.forEach { bg ->
-                        val selected = bg == backdropTheme
-                        val swatchColors = bg.previewColors.map { Color(it) }
+                    UiStyle.entries.forEach { style ->
+                        val selected = style == uiStyle
+                        val swatchColors = style.swatchColors.map { Color(it) }
+                        val cardShape = RoundedCornerShape(16.dp)
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                vm.setBackdropTheme(bg)
-                            }
+                            Modifier
+                                .weight(1f)
+                                .clip(cardShape)
+                                .background(
+                                    if (selected) {
+                                        if (Glass.IsGlass) {
+                                            if (isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.56f)
+                                        } else {
+                                            Glass.Cyan.copy(alpha = if (isDark) 0.20f else 0.12f)
+                                        }
+                                    } else {
+                                        Glass.CardFillSubtle
+                                    }
+                                )
+                                .border(
+                                    width = if (selected) 1.6.dp else 1.dp,
+                                    color = if (selected) {
+                                        if (Glass.IsGlass) {
+                                            if (isDark) Color.White.copy(alpha = 0.65f) else Color.White
+                                        } else {
+                                            Glass.Cyan
+                                        }
+                                    } else {
+                                        Glass.Stroke
+                                    },
+                                    shape = cardShape
+                                )
+                                .clickable {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    vm.setUiStyle(style)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
                                 Modifier
-                                    .size(44.dp)
+                                    .size(30.dp)
                                     .clip(CircleShape)
                                     .background(Brush.linearGradient(swatchColors))
-                                    .border(
-                                        width = if (selected) 2.2.dp else 1.dp,
-                                        color = if (selected) Color.White else Glass.Stroke,
-                                        shape = CircleShape
-                                    ),
+                                    .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (selected) {
-                                    Icon(Icons.Rounded.Check, bg.label, tint = Color.White, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Check, style.label, tint = Color.White, modifier = Modifier.size(15.dp))
                                 }
                             }
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(6.dp))
                             Text(
-                                bg.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selected) Glass.TextPrimary else Glass.TextSecondary
+                                style.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected && !Glass.IsGlass) Glass.Cyan else Glass.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Hint(uiStyle.subtitle)
+
+                if (uiStyle == UiStyle.LIQUID_GLASS) {
+                    Spacer(Modifier.height(14.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        SectionLabel("Tema Background", Modifier.weight(1f))
+                        Text(backdropTheme.label, style = MaterialTheme.typography.labelSmall, color = Glass.Cyan)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalCarouselScroll(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        BackdropTheme.entries.forEach { bg ->
+                            val selected = bg == backdropTheme
+                            val swatchColors = bg.previewColors.map { Color(it) }
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.clickable {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    vm.setBackdropTheme(bg)
+                                }
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(Brush.linearGradient(swatchColors))
+                                        .border(
+                                            width = if (selected) 2.2.dp else 1.dp,
+                                            color = if (selected) Color.White else Glass.Stroke,
+                                            shape = CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (selected) {
+                                        Icon(Icons.Rounded.Check, bg.label, tint = Color.White, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    bg.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selected) Glass.TextPrimary else Glass.TextSecondary
+                                )
+                            }
                         }
                     }
                 }
@@ -607,7 +687,11 @@ fun SettingsScreen(
 
         LiquidGlassTopHeader(
             title = "DocPix · Settings",
-            subtitle = "${backdropTheme.label} · ${if (isDark) "Dark" else "Light"}",
+            subtitle = if (uiStyle == UiStyle.LIQUID_GLASS) {
+                "${uiStyle.label} · ${backdropTheme.label} · ${if (isDark) "Dark" else "Light"}"
+            } else {
+                "${uiStyle.label} · ${if (isDark) "Dark" else "Light"}"
+            },
             hazeState = chromeHaze,
             modifier = Modifier
                 .align(Alignment.TopCenter)

@@ -57,6 +57,29 @@ enum class ThemeMode(val label: String) {
     DARK("Dark")
 }
 
+/** App-wide visual surface style: default Liquid Glass plus 2 distinct solid non-glass themes. */
+enum class UiStyle(
+    val label: String,
+    val subtitle: String,
+    val swatchColors: List<Long>
+) {
+    LIQUID_GLASS(
+        "Liquid Glass",
+        "Kaca bening 0px blur di atas aurora",
+        listOf(0xFF06B6D4, 0xFF2563EB, 0xFF7C3AED)
+    ),
+    MATERIAL_SOLID(
+        "Material 3",
+        "Permukaan solid modern dengan aksen kobalt",
+        listOf(0xFF2563EB, 0xFF60A5FA, 0xFF18202F)
+    ),
+    EDITORIAL_PAPER(
+        "Editorial",
+        "Kertas matte hangat & aksen terakota",
+        listOf(0xFFC2590A, 0xFFF59E0B, 0xFFF5EFE4)
+    )
+}
+
 /** Ambient multi-point aurora background themes (only background carries color; all glass stays crystal clear). */
 enum class BackdropTheme(
     val label: String,
@@ -114,6 +137,11 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) {
     val themeMode: Flow<ThemeMode> = ds.data.map { prefs ->
         val raw = prefs[THEME_MODE] ?: ThemeMode.SYSTEM.name
         runCatching { ThemeMode.valueOf(raw) }.getOrDefault(ThemeMode.SYSTEM)
+    }
+
+    val uiStyle: Flow<UiStyle> = ds.data.map { prefs ->
+        val raw = prefs[UI_STYLE] ?: UiStyle.LIQUID_GLASS.name
+        runCatching { UiStyle.valueOf(raw) }.getOrDefault(UiStyle.LIQUID_GLASS)
     }
 
     val backdropTheme: Flow<BackdropTheme> = ds.data.map { prefs ->
@@ -184,6 +212,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) {
     }
 
     suspend fun setThemeMode(mode: ThemeMode) { ds.edit { it[THEME_MODE] = mode.name } }
+    suspend fun setUiStyle(style: UiStyle) { ds.edit { it[UI_STYLE] = style.name } }
     suspend fun setBackdropTheme(theme: BackdropTheme) { ds.edit { it[BACKDROP_THEME] = theme.name } }
     suspend fun setHapticsEnabled(enabled: Boolean) { ds.edit { it[HAPTICS_ENABLED] = enabled } }
     suspend fun setAiPreference(pref: AiPreference) { ds.edit { it[AI_PREFERENCE] = pref.name } }
@@ -202,6 +231,7 @@ class SettingsStore(private val context: Context, scope: CoroutineScope) {
 
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val UI_STYLE = stringPreferencesKey("ui_style")
         val BACKDROP_THEME = stringPreferencesKey("backdrop_theme")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val AI_PREFERENCE = stringPreferencesKey("ai_preference")

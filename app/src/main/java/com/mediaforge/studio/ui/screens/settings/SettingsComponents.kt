@@ -349,6 +349,7 @@ internal fun ThemePillSelector(
     val modes = ThemeMode.entries
     val selectedIndex = modes.indexOf(themeMode).coerceAtLeast(0)
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
     val trackShape = RoundedCornerShape(24.dp)
     val pillShape = RoundedCornerShape(20.dp)
     val lensFill = clearLiquidLensBrush(isDark = isDark)
@@ -377,13 +378,14 @@ internal fun ThemePillSelector(
                     .fillMaxHeight()
                     .clip(pillShape)
                     .background(lensFill)
-                    .topGlassSpecularHighlight(isDark = isDark, strong = true)
+                    .topGlassSpecularHighlight(isDark = isDark, strong = true, enabled = isGlass)
                     .border(1.dp, lensBorder, pillShape)
             )
 
             Row(Modifier.fillMaxSize()) {
                 modes.forEach { mode ->
                     val selected = mode == themeMode
+                    val selectedTint = if (isGlass) Glass.TextPrimary else Glass.Cyan
                     val icon = when (mode) {
                         ThemeMode.SYSTEM -> Icons.Rounded.PhoneAndroid
                         ThemeMode.LIGHT -> Icons.Rounded.LightMode
@@ -399,13 +401,13 @@ internal fun ThemePillSelector(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(icon, null, tint = if (selected) Glass.TextPrimary else Glass.TextSecondary, modifier = Modifier.size(16.dp))
+                        Icon(icon, null, tint = if (selected) selectedTint else Glass.TextSecondary, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
                         Text(
                             mode.label,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) Glass.TextPrimary else Glass.TextSecondary,
+                            color = if (selected) selectedTint else Glass.TextSecondary,
                             maxLines = 1
                         )
                     }

@@ -156,15 +156,19 @@ internal fun MediaUploadWelcome(
 @Composable
 private fun CapabilityPill(icon: ImageVector, label: String) {
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
     Row(
         Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f))
+            .background(
+                if (!isGlass) Glass.CardFillSubtle
+                else if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f)
+            )
             .border(1.dp, diagonalGlassBorder(isDark = isDark), RoundedCornerShape(50))
             .padding(horizontal = 11.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = Glass.TextPrimary, modifier = Modifier.size(14.dp))
+        Icon(icon, contentDescription = null, tint = if (isGlass) Glass.TextPrimary else Glass.Cyan, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = Glass.TextPrimary)
     }
@@ -249,18 +253,18 @@ internal fun MediaActionChooser(
         )
 
         MediaActionRowCard(
-            title = "Minimalist Product Mockup",
-            subtitle = "Bingkai perangkat modern rasio 1:1, 4:5, 9:16, atau 16:9",
+            title = "Studio Product Mockup",
+            subtitle = "9 bingkai (3D Card, Island, Polaroid, Bento), 4 finish metalik & badge promo",
             icon = Icons.Rounded.FilterFrames,
             onClick = { onSelectTool(MediaTool.MOCKUP) }
         )
 
         MediaActionRowCard(
-            title = "Clean Grid Collage",
+            title = "Creative Collage Studio",
             subtitle = if (uris.size >= 2) {
-                "Susun ${uris.size.coerceAtMost(6)} foto · cubit, geser & zoom tiap foto"
+                "Susun ${uris.size.coerceAtMost(9)} foto · 10 layout (Film 35mm, Scrapbook, Diagonal) & 7 filter"
             } else {
-                "Butuh 2–6 foto · tambah foto di dalam editor Kolase"
+                "Butuh 2–9 foto · tambah foto di dalam editor Kolase Studio"
             },
             icon = Icons.Rounded.AutoAwesomeMosaic,
             onClick = { onSelectTool(MediaTool.COLLAGE) }

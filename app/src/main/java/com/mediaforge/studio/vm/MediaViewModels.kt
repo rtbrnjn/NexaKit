@@ -11,21 +11,28 @@ import com.mediaforge.studio.core.OutputKind
 import com.mediaforge.studio.core.SavedFile
 import com.mediaforge.studio.core.Storage
 import com.mediaforge.studio.data.SettingsStore
+import com.mediaforge.studio.media.CanvasPattern
 import com.mediaforge.studio.media.CanvasRatio
 import com.mediaforge.studio.media.CollageAspect
+import com.mediaforge.studio.media.CollageCaptionStyle
 import com.mediaforge.studio.media.CollageCellTransform
+import com.mediaforge.studio.media.CollageFilter
+import com.mediaforge.studio.media.CollageGradientPreset
 import com.mediaforge.studio.media.CollageParams
 import com.mediaforge.studio.media.CollagePhotoMode
 import com.mediaforge.studio.media.CollageRatioCategory
 import com.mediaforge.studio.media.CollageRenderer
 import com.mediaforge.studio.media.CollageStyle
 import com.mediaforge.studio.media.CompressOptions
+import com.mediaforge.studio.media.DeviceFinish
 import com.mediaforge.studio.media.DeviceFrameStyle
 import com.mediaforge.studio.media.ImageCompressor
 import com.mediaforge.studio.media.MaxDimension
 import com.mediaforge.studio.media.MockBackground
+import com.mediaforge.studio.media.MockupBadgePosition
 import com.mediaforge.studio.media.MockupParams
 import com.mediaforge.studio.media.MockupRenderer
+import com.mediaforge.studio.media.MockupTemplate
 import com.mediaforge.studio.media.OutputFormat
 import com.mediaforge.studio.media.TargetSizePreset
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -281,6 +288,10 @@ class MockupViewModel @Inject constructor(
     fun update(block: (MockupParams) -> MockupParams) = _params.update(block)
     fun setRatio(r: CanvasRatio) = update { it.copy(ratio = r) }
     fun setFrameStyle(f: DeviceFrameStyle) = update { it.copy(frameStyle = f) }
+    fun setFinish(f: DeviceFinish) = update { it.copy(finish = f) }
+    fun setPattern(p: CanvasPattern) = update { it.copy(pattern = p) }
+    fun setBadgePosition(pos: MockupBadgePosition) = update { it.copy(badgePosition = pos) }
+    fun applyTemplate(template: MockupTemplate) = update { it.applyTemplate(template) }
     fun setBackground(b: MockBackground) = update { it.copy(background = b) }
 
     fun transformMockup(zoomFactor: Float, panXNorm: Float, panYNorm: Float) {
@@ -353,18 +364,19 @@ class CollageViewModel @Inject constructor(
     }
 
     fun setPhotos(uris: List<Uri>) {
-        val limited = uris.distinct().take(6)
+        val limited = uris.distinct().take(9)
         _photos.value = limited
         _selectedCell.value = 0
         _params.update { it.copy(cellTransforms = emptyMap()) }
-        if (uris.size > 6) showInfo("Kolase mendukung hingga 6 foto – 6 foto pertama digunakan.")
+        if (uris.size > 9) showInfo("Kolase mendukung hingga 9 foto – 9 foto pertama digunakan.")
     }
 
     fun addPhotos(uris: List<Uri>) {
-        val merged = (_photos.value + uris).distinct().take(6)
+        val prevSize = _photos.value.size
+        val merged = (_photos.value + uris).distinct().take(9)
         _photos.value = merged
-        if (_photos.value.size + uris.size > 6 && merged.size == 6) {
-            showInfo("Maksimal 6 foto dalam satu kolase.")
+        if (prevSize + uris.size > 9 && merged.size == 9) {
+            showInfo("Maksimal 9 foto dalam satu kolase.")
         }
     }
 
@@ -410,6 +422,35 @@ class CollageViewModel @Inject constructor(
         }
     }
 
+    fun flipCellHorizontal(index: Int) {
+        if (index !in _photos.value.indices) return
+        update { p ->
+            val cur = p.cellTransforms[index] ?: CollageCellTransform()
+            p.copy(cellTransforms = p.cellTransforms + (index to cur.copy(flipH = !cur.flipH).clamped()))
+        }
+    }
+
+    fun setCellFilter(index: Int, filter: CollageFilter?) {
+        if (index !in _photos.value.indices) return
+        update { p ->
+            val cur = p.cellTransforms[index] ?: CollageCellTransform()
+            p.copy(cellTransforms = p.cellTransforms + (index to cur.copy(filterOverride = filter).clamped()))
+        }
+    }
+
+    fun shufflePhotos() {
+        val cur = _photos.value
+        if (cur.size < 2) return
+        val pairs = cur.indices.map { idx -> cur[idx] to _params.value.cellTransforms[idx] }.shuffled()
+        _photos.value = pairs.map { it.first }
+        _params.update { p ->
+            val nextMap = buildMap {
+                pairs.forEachIndexed { idx, (_, tx) -> if (tx != null) put(idx, tx) }
+            }
+            p.copy(cellTransforms = nextMap)
+        }
+    }
+
     fun resetCell(index: Int) = update { p -> p.copy(cellTransforms = p.cellTransforms - index) }
     fun resetAllCells() = update { p -> p.copy(cellTransforms = emptyMap()) }
 
@@ -447,6 +488,9 @@ class CollageViewModel @Inject constructor(
     fun setStyle(s: CollageStyle) = update { it.copy(style = s) }
     fun setAspect(a: CollageAspect) = update { it.copy(aspect = a) }
     fun setPhotoMode(m: CollagePhotoMode) = update { it.copy(photoMode = m) }
+    fun setGlobalFilter(f: CollageFilter) = update { it.copy(globalFilter = f) }
+    fun setGradientPreset(g: CollageGradientPreset) = update { it.copy(gradientPreset = g) }
+    fun setCaptionStyle(s: CollageCaptionStyle) = update { it.copy(captionStyle = s) }
     fun setRatioCategory(cat: CollageRatioCategory) {
         val current = _params.value.aspect
         if (current.category == cat) return

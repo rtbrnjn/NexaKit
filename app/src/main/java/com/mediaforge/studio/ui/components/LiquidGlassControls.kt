@@ -179,6 +179,21 @@ fun EngravedIconBadge(
     contentDescription: String? = null
 ) {
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
+    if (!isGlass) {
+        val tintColor = if (accent == Glass.TextPrimary) Glass.Cyan else accent
+        Box(
+            modifier
+                .size(size)
+                .clip(shape)
+                .background(tintColor.copy(alpha = if (isDark) 0.18f else 0.12f))
+                .border(1.dp, tintColor.copy(alpha = if (isDark) 0.32f else 0.22f), shape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription, tint = tintColor, modifier = Modifier.size(iconSize))
+        }
+        return
+    }
     val orbBrush = remember(isDark) {
         if (isDark) {
             Brush.verticalGradient(
@@ -230,6 +245,7 @@ fun LiquidGlassPill(
 ) {
     val shape = RoundedCornerShape(50)
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -238,6 +254,8 @@ fun LiquidGlassPill(
         label = "pillBtn"
     )
 
+    val solidBg = if (primary) Glass.Cyan else Glass.CardFillSubtle
+    val solidBorder = if (primary) Glass.Cyan else Glass.Stroke
     val fillBrush = remember(isDark, primary) {
         when {
             primary && isDark -> Brush.verticalGradient(
@@ -259,16 +277,26 @@ fun LiquidGlassPill(
         }
     }
     val borderBrush = diagonalGlassBorder(isDark = isDark, strong = primary)
-    val contentColor = Glass.TextPrimary
+    val contentColor = if (!isGlass && primary) Glass.OnAccent else Glass.TextPrimary
+
+    val chromeMod = if (!isGlass) {
+        Modifier
+            .clip(shape)
+            .background(solidBg)
+            .border(1.dp, solidBorder, shape)
+    } else {
+        Modifier
+            .clip(shape)
+            .background(fillBrush)
+            .topGlassSpecularHighlight(isDark = isDark, strong = primary)
+            .border(1.dp, borderBrush, shape)
+    }
 
     Row(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.42f }
             .height(if (compact) 40.dp else 50.dp)
-            .clip(shape)
-            .background(fillBrush)
-            .topGlassSpecularHighlight(isDark = isDark, strong = primary)
-            .border(1.dp, borderBrush, shape)
+            .then(chromeMod)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = if (compact) 15.dp else 20.dp),
         horizontalArrangement = Arrangement.Center,
@@ -324,14 +352,23 @@ fun GlassIconButton(
     framed: Boolean = false
 ) {
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
     val frameModifier = if (framed) {
-        Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .background(
-                if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f)
-            )
-            .border(1.dp, diagonalGlassBorder(isDark = isDark), CircleShape)
+        if (!isGlass) {
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(Glass.CardFillSubtle)
+                .border(1.dp, Glass.Stroke, CircleShape)
+        } else {
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(
+                    if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.34f)
+                )
+                .border(1.dp, diagonalGlassBorder(isDark = isDark), CircleShape)
+        }
     } else {
         Modifier.size(36.dp)
     }
@@ -350,6 +387,29 @@ fun GlassChip(
 ) {
     val shape = RoundedCornerShape(50)
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
+    if (!isGlass) {
+        val chipAccent = if (color == Glass.TextPrimary) Glass.Cyan else color
+        Box(
+            modifier
+                .clip(shape)
+                .background(if (selected) chipAccent.copy(alpha = if (isDark) 0.24f else 0.14f) else Glass.CardFillSubtle)
+                .border(1.dp, if (selected) chipAccent else Glass.Stroke, shape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 13.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = if (selected) chipAccent else Glass.TextSecondary,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            )
+        }
+        return
+    }
     val fillBrush = remember(isDark, selected) {
         when {
             selected && isDark -> Brush.verticalGradient(
@@ -419,14 +479,15 @@ fun LabeledSlider(
             Text(label, style = MaterialTheme.typography.bodyMedium, color = Glass.TextSecondary, modifier = Modifier.weight(1f))
             Text(valueText, style = Glass.MonoSmall, fontWeight = FontWeight.Bold, color = Glass.TextPrimary)
         }
+        val trackAccent = if (Glass.IsGlass) Glass.TextPrimary else Glass.Cyan
         Slider(
             value = value,
             onValueChange = onChange,
             valueRange = range,
             steps = steps,
             colors = SliderDefaults.colors(
-                thumbColor = Glass.TextPrimary,
-                activeTrackColor = Glass.TextPrimary.copy(alpha = 0.85f),
+                thumbColor = trackAccent,
+                activeTrackColor = trackAccent.copy(alpha = 0.88f),
                 inactiveTrackColor = Glass.Stroke,
                 activeTickColor = Color.Transparent,
                 inactiveTickColor = Color.Transparent
@@ -451,10 +512,12 @@ fun GlassTextField(
     trailing: @Composable (() -> Unit)? = null
 ) {
     val isDark = Glass.IsDark
-    val containerFocused = if (isDark) Color.White.copy(alpha = 0.11f) else Color.White.copy(alpha = 0.36f)
-    val containerUnfocused = if (isDark) Color.White.copy(alpha = 0.065f) else Color.White.copy(alpha = 0.22f)
-    val focusedBorder = if (isDark) Color.White.copy(alpha = 0.65f) else Color(0xFF0B1324).copy(alpha = 0.48f)
-    val unfocusedBorder = if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.86f)
+    val isGlass = Glass.IsGlass
+    val containerFocused = if (!isGlass) Glass.Surface else if (isDark) Color.White.copy(alpha = 0.11f) else Color.White.copy(alpha = 0.36f)
+    val containerUnfocused = if (!isGlass) Glass.CardFillSubtle else if (isDark) Color.White.copy(alpha = 0.065f) else Color.White.copy(alpha = 0.22f)
+    val focusedBorder = if (!isGlass) Glass.Cyan else if (isDark) Color.White.copy(alpha = 0.65f) else Color(0xFF0B1324).copy(alpha = 0.48f)
+    val unfocusedBorder = if (!isGlass) Glass.Stroke else if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.86f)
+    val focusedLabel = if (!isGlass) Glass.Cyan else Glass.TextPrimary
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -474,9 +537,9 @@ fun GlassTextField(
             unfocusedContainerColor = containerUnfocused,
             focusedBorderColor = focusedBorder,
             unfocusedBorderColor = unfocusedBorder,
-            focusedLabelColor = Glass.TextPrimary,
+            focusedLabelColor = focusedLabel,
             unfocusedLabelColor = Glass.TextSecondary,
-            cursorColor = Glass.TextPrimary,
+            cursorColor = focusedLabel,
             focusedTextColor = Glass.TextPrimary,
             unfocusedTextColor = Glass.TextPrimary
         )
@@ -486,12 +549,13 @@ fun GlassTextField(
 @Composable
 fun GlassSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     val isDark = Glass.IsDark
+    val isGlass = Glass.IsGlass
     Switch(
         checked = checked,
         onCheckedChange = onChange,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = if (isDark) Color(0xFF070B14) else Color.White,
-            checkedTrackColor = if (isDark) Color.White.copy(alpha = 0.86f) else Color(0xFF0B1324).copy(alpha = 0.78f),
+            checkedThumbColor = if (!isGlass) Glass.OnAccent else if (isDark) Color(0xFF070B14) else Color.White,
+            checkedTrackColor = if (!isGlass) Glass.Cyan else if (isDark) Color.White.copy(alpha = 0.86f) else Color(0xFF0B1324).copy(alpha = 0.78f),
             uncheckedThumbColor = Glass.TextSecondary,
             uncheckedTrackColor = Glass.CardFillSubtle,
             uncheckedBorderColor = Glass.Stroke

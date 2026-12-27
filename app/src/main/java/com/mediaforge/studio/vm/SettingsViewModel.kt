@@ -20,6 +20,7 @@ import com.mediaforge.studio.data.DEFAULT_MODELS
 import com.mediaforge.studio.data.HistoryStore
 import com.mediaforge.studio.data.SettingsStore
 import com.mediaforge.studio.data.ThemeMode
+import com.mediaforge.studio.data.UiStyle
 import com.mediaforge.studio.data.UpdateCheckResult
 import com.mediaforge.studio.data.UpdateChecker
 import com.mediaforge.studio.data.UpdateDownloadState
@@ -91,9 +92,10 @@ class SettingsViewModel @Inject constructor(
 
     val savedKey: StateFlow<String> = settings.apiKey
     val savedGroqKey: StateFlow<String> = settings.groqApiKey
-    val themeMode: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), ThemeMode.SYSTEM)
-    val backdropTheme: StateFlow<BackdropTheme> = settings.backdropTheme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), BackdropTheme.AURORA)
-    val hapticsEnabled: StateFlow<Boolean> = settings.hapticsEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), true)
+    val themeMode: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
+    val uiStyle: StateFlow<UiStyle> = settings.uiStyle.stateIn(viewModelScope, SharingStarted.Eagerly, UiStyle.LIQUID_GLASS)
+    val backdropTheme: StateFlow<BackdropTheme> = settings.backdropTheme.stateIn(viewModelScope, SharingStarted.Eagerly, BackdropTheme.AURORA)
+    val hapticsEnabled: StateFlow<Boolean> = settings.hapticsEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val aiPreference: StateFlow<AiPreference> = settings.aiPreference.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), AiPreference.AUTO)
     val model: StateFlow<String> = settings.model.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), DEFAULT_MODEL)
     val models: StateFlow<List<String>> = settings.knownModels.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), DEFAULT_MODELS)
@@ -227,6 +229,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { settings.setThemeMode(mode) } }
+    fun setUiStyle(style: UiStyle) { viewModelScope.launch { settings.setUiStyle(style) } }
     fun setBackdropTheme(theme: BackdropTheme) { viewModelScope.launch { settings.setBackdropTheme(theme) } }
     fun setHapticsEnabled(enabled: Boolean) { viewModelScope.launch { settings.setHapticsEnabled(enabled) } }
     fun setAiPreference(pref: AiPreference) { viewModelScope.launch { settings.setAiPreference(pref) } }

@@ -3,6 +3,7 @@ package com.mediaforge.studio.media
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.BlurMaskFilter
+import android.graphics.Camera
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -67,7 +68,72 @@ enum class DeviceFrameStyle(val label: String, val subtitle: String) {
     FRAMELESS_GLASS("Frameless Glass", "Bingkai kaca Liquid Glass tipis"),
     BROWSER_WINDOW("Browser Window", "Frame jendela desktop minimalis"),
     LAPTOP_STUDIO("Laptop Pro", "Layar laptop modern & bodi aluminium"),
-    TABLET("Tablet", "Bingkai tablet proporsional")
+    TABLET("Tablet", "Bingkai tablet proporsional"),
+    PERSPECTIVE_3D("3D Card", "Perspektif 3D isometrik dengan sisi metalik"),
+    POLAROID_CARD("Polaroid", "Bingkai foto cetak instan klasik & bayangan studio"),
+    GLASS_BENTO("Glass Bento", "Kartu kaca mengapung berlapis gaya keynote")
+}
+
+/** Metallic device hardware finish for Smartphone, Island, Tablet, Laptop & 3D Card frames. */
+enum class DeviceFinish(
+    val label: String,
+    val bodyStart: Int,
+    val bodyEnd: Int,
+    val rimColor: Int,
+    val buttonColor: Int
+) {
+    OBSIDIAN(
+        "Obsidian",
+        0xFF181D26.toInt(),
+        0xFF0C0F16.toInt(),
+        0x5FE2E8F0,
+        0xFF2A303C.toInt()
+    ),
+    TITANIUM(
+        "Titanium",
+        0xFF707680.toInt(),
+        0xFF484D56.toInt(),
+        0x91F1F5F9.toInt(),
+        0xFF8A909A.toInt()
+    ),
+    SILVER(
+        "Silver",
+        0xFFE2E8F0.toInt(),
+        0xFFB0BAC8.toInt(),
+        0xBEFFFFFF.toInt(),
+        0xFFCBD5E1.toInt()
+    ),
+    GOLD(
+        "Gold",
+        0xFFD4B680.toInt(),
+        0xFF9A7A4A.toInt(),
+        0xAAFEF3C7.toInt(),
+        0xFFC4A66E.toInt()
+    )
+}
+
+/** Architectural texture overlay rendered on top of any Mockup canvas background. */
+enum class CanvasPattern(val label: String) {
+    NONE("Polos"),
+    DOT_GRID("Dot Grid"),
+    ARCHITECT_GRID("Grid Studio"),
+    DIAGONAL_STRIPE("Diagonal"),
+    SPOTLIGHT("Spotlight")
+}
+
+enum class MockupBadgePosition(val label: String) {
+    TOP_RIGHT("Kanan Atas"),
+    TOP_LEFT("Kiri Atas"),
+    BOTTOM_RIGHT("Kanan Bawah")
+}
+
+/** One-tap curated pro studio recipes for instant designer mockups. */
+enum class MockupTemplate(val label: String, val subtitle: String) {
+    APP_LAUNCH("App Launch", "iPhone Island · Aurora · Dot Grid"),
+    KEYNOTE_3D("3D Keynote", "3D Card · Titanium · Spotlight"),
+    PLAY_PROMO("Store Promo", "Glass Bento · Smart Palette · Badge"),
+    POLAROID_STORY("Polaroid", "Polaroid Print · Rose Silk · Tilt"),
+    MINIMAL_STUDIO("Minimalist", "Browser · Silver Studio · Grid")
 }
 
 internal data class Blob(val x: Float, val y: Float, val r: Float, val color: Int)
@@ -116,7 +182,7 @@ enum class MeshPreset(val label: String, internal val base: Int, internal val li
         listOf(
             Blob(0.18f, 0.20f, 0.85f, 0x99F59E0B.toInt()),
             Blob(0.84f, 0.78f, 0.90f, 0x99EC4899.toInt()),
-            Blob(0.76f, 0.14f, 0.70f, 0x776366F1.toInt())
+            Blob(0.76f, 0.14f, 0.70f, 0x776366F1)
         )
     ),
     OCEAN_BREEZE(
@@ -153,13 +219,16 @@ val SOLID_SWATCHES = STUDIO_SOLID_PRESETS.map { it.color }
 sealed interface MockBackground {
     data class Solid(val color: Int) : MockBackground
     data object BlurredImage : MockBackground
+    data object SmartPalette : MockBackground
     data class Mesh(val preset: MeshPreset) : MockBackground
 }
 
 data class MockupParams(
     val ratio: CanvasRatio = CanvasRatio.SQUARE,
     val frameStyle: DeviceFrameStyle = DeviceFrameStyle.FLAT_SMARTPHONE,
+    val finish: DeviceFinish = DeviceFinish.OBSIDIAN,
     val background: MockBackground = MockBackground.Mesh(MeshPreset.COSMOS_AURORA),
+    val pattern: CanvasPattern = CanvasPattern.NONE,
     /** 0..100, in px of a 1080-wide canvas. */
     val cornerRadius: Float = 44f,
     /** 0..1 */
@@ -168,6 +237,9 @@ data class MockupParams(
     val padding: Float = 0.12f,
     val glassReflection: Boolean = true,
     val watermark: String = "",
+    /** Optional floating promo tag sticker (e.g. "NEW", "PRO", "50% OFF"). */
+    val promoBadge: String = "",
+    val badgePosition: MockupBadgePosition = MockupBadgePosition.TOP_RIGHT,
     /** Interactive zoom scale (`0.65f..1.45f`), pan (`-0.28f..0.28f`), and tilt (`-15°..+15°`). */
     val scale: Float = 1f,
     val offsetX: Float = 0f,
@@ -176,7 +248,74 @@ data class MockupParams(
     /** Optional promotional headline & subtitle rendered crisply above the device frame. */
     val headline: String = "",
     val subtitle: String = ""
-)
+) {
+    fun applyTemplate(template: MockupTemplate): MockupParams = when (template) {
+        MockupTemplate.APP_LAUNCH -> copy(
+            frameStyle = DeviceFrameStyle.DYNAMIC_ISLAND,
+            finish = DeviceFinish.OBSIDIAN,
+            background = MockBackground.Mesh(MeshPreset.COSMOS_AURORA),
+            pattern = CanvasPattern.DOT_GRID,
+            glassReflection = true,
+            shadow = 0.72f,
+            tiltDegrees = 0f,
+            scale = 1.0f,
+            offsetX = 0f,
+            offsetY = 0f,
+            promoBadge = if (promoBadge.isBlank()) "NEW" else promoBadge
+        )
+        MockupTemplate.KEYNOTE_3D -> copy(
+            frameStyle = DeviceFrameStyle.PERSPECTIVE_3D,
+            finish = DeviceFinish.TITANIUM,
+            background = MockBackground.Mesh(MeshPreset.GRAPHITE),
+            pattern = CanvasPattern.SPOTLIGHT,
+            glassReflection = true,
+            shadow = 0.80f,
+            tiltDegrees = -4f,
+            scale = 1.02f,
+            offsetX = 0f,
+            offsetY = 0f,
+            promoBadge = if (promoBadge.isBlank()) "PRO" else promoBadge
+        )
+        MockupTemplate.PLAY_PROMO -> copy(
+            frameStyle = DeviceFrameStyle.GLASS_BENTO,
+            finish = DeviceFinish.SILVER,
+            background = MockBackground.SmartPalette,
+            pattern = CanvasPattern.DOT_GRID,
+            glassReflection = true,
+            shadow = 0.68f,
+            tiltDegrees = 0f,
+            scale = 1.0f,
+            offsetX = 0f,
+            offsetY = 0f,
+            promoBadge = if (promoBadge.isBlank()) "FEATURED" else promoBadge
+        )
+        MockupTemplate.POLAROID_STORY -> copy(
+            frameStyle = DeviceFrameStyle.POLAROID_CARD,
+            finish = DeviceFinish.SILVER,
+            background = MockBackground.Mesh(MeshPreset.SUNSET),
+            pattern = CanvasPattern.NONE,
+            glassReflection = false,
+            shadow = 0.65f,
+            tiltDegrees = -5f,
+            scale = 0.96f,
+            offsetX = 0f,
+            offsetY = 0f
+        )
+        MockupTemplate.MINIMAL_STUDIO -> copy(
+            frameStyle = DeviceFrameStyle.BROWSER_WINDOW,
+            finish = DeviceFinish.SILVER,
+            background = MockBackground.Mesh(MeshPreset.OCEAN),
+            pattern = CanvasPattern.ARCHITECT_GRID,
+            glassReflection = true,
+            shadow = 0.55f,
+            tiltDegrees = 0f,
+            scale = 1.0f,
+            offsetX = 0f,
+            offsetY = 0f,
+            promoBadge = ""
+        )
+    }
+}
 
 object MockupRenderer {
 
@@ -189,6 +328,9 @@ object MockupRenderer {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val bgIsLight = drawBackground(c, product, p.background, w, h)
+        if (p.pattern != CanvasPattern.NONE) {
+            drawCanvasPattern(c, p.pattern, w, h, bgIsLight, s)
+        }
 
         val pad = p.padding * min(w, h)
         val hasTitle = p.headline.isNotBlank() || p.subtitle.isNotBlank()
@@ -229,8 +371,18 @@ object MockupRenderer {
                 drawLaptopFrame(c, product, avail, cornerR, p, s)
             DeviceFrameStyle.TABLET ->
                 drawTabletFrame(c, product, avail, cornerR, p, s)
+            DeviceFrameStyle.PERSPECTIVE_3D ->
+                drawPerspective3DCard(c, product, avail, cornerR, p, s)
+            DeviceFrameStyle.POLAROID_CARD ->
+                drawPolaroidCard(c, product, avail, p, s)
+            DeviceFrameStyle.GLASS_BENTO ->
+                drawGlassBentoCard(c, product, avail, cornerR, p, bgIsLight, s)
         }
         c.restore()
+
+        if (p.promoBadge.isNotBlank()) {
+            drawPromoBadge(c, p.promoBadge.trim(), p.badgePosition, w, h, pad, bgIsLight, s)
+        }
 
         if (p.watermark.isNotBlank()) {
             val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -300,8 +452,9 @@ object MockupRenderer {
 
         drawDropShadow(c, outer, outerR, p.shadow, s)
 
-        // Subtle side buttons
-        val btnPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(42, 48, 60) }
+        // Subtle side buttons tinted to chosen DeviceFinish
+        val finish = p.finish
+        val btnPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = finish.buttonColor }
         val btnW = max(3f * s, bezel * 0.24f)
         c.drawRoundRect(
             RectF(outer.right - 1f, outer.top + outer.height() * 0.26f, outer.right + btnW, outer.top + outer.height() * 0.38f),
@@ -316,11 +469,11 @@ object MockupRenderer {
             btnW, btnW, btnPaint
         )
 
-        // Flat dark obsidian chassis & fine metallic outer stroke
+        // Metallic chassis & fine specular rim matching chosen finish
         val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 outer.left, outer.top, outer.right, outer.bottom,
-                Color.rgb(24, 29, 38), Color.rgb(12, 15, 22), Shader.TileMode.CLAMP
+                finish.bodyStart, finish.bodyEnd, Shader.TileMode.CLAMP
             )
         }
         c.drawRoundRect(outer, outerR, outerR, bodyPaint)
@@ -329,7 +482,7 @@ object MockupRenderer {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = max(1.5f, 2.2f * s)
-                color = Color.argb(95, 226, 232, 240)
+                color = finish.rimColor
             }
         )
 
@@ -565,10 +718,11 @@ object MockupRenderer {
 
         drawDropShadow(c, outer, outerR, p.shadow, s)
 
+        val finish = p.finish
         val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 outer.left, outer.top, outer.right, outer.bottom,
-                Color.rgb(28, 34, 45), Color.rgb(13, 17, 24), Shader.TileMode.CLAMP
+                finish.bodyStart, finish.bodyEnd, Shader.TileMode.CLAMP
             )
         }
         c.drawRoundRect(outer, outerR, outerR, bodyPaint)
@@ -577,7 +731,7 @@ object MockupRenderer {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = max(1.5f, 2f * s)
-                color = Color.argb(90, 226, 232, 240)
+                color = finish.rimColor
             }
         )
 
@@ -598,6 +752,319 @@ object MockupRenderer {
         val camY = outer.top + bezel / 2f
         val camR = bezel * 0.17f
         c.drawCircle(outer.centerX(), camY, camR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(45, 58, 78) })
+    }
+
+    /** True 3D isometric perspective card rendered with android.graphics.Camera & metallic extruded slab. */
+    private fun drawPerspective3DCard(
+        c: Canvas,
+        product: Bitmap,
+        avail: RectF,
+        cornerR: Float,
+        p: MockupParams,
+        s: Float
+    ) {
+        val innerArea = RectF(avail).apply { inset(avail.width() * 0.06f, avail.height() * 0.06f) }
+        val dest = fitCenteredRect(product.width, product.height, innerArea)
+        val bezel = max(10f * s, min(dest.width(), dest.height()) * 0.024f)
+        val outer = RectF(dest).apply { inset(-bezel, -bezel) }
+        val outerR = cornerR + bezel * 0.55f
+
+        val camMatrix = Matrix()
+        val cam = Camera()
+        cam.save()
+        cam.setLocation(0f, 0f, -18f)
+        cam.rotateY(13f + p.tiltDegrees * 0.45f)
+        cam.rotateX(6f)
+        cam.getMatrix(camMatrix)
+        cam.restore()
+        camMatrix.preTranslate(-outer.centerX(), -outer.centerY())
+        camMatrix.postTranslate(outer.centerX(), outer.centerY())
+
+        // Angled directional shadow cast on studio floor
+        c.save()
+        c.concat(camMatrix)
+        drawDropShadow(c, RectF(outer).apply { offset(14f * s, 18f * s) }, outerR, p.shadow, s)
+
+        // Multi-slice extruded 3D metallic edge thickness
+        val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p.finish.bodyEnd }
+        val depthSteps = 6
+        val dxStep = -2.2f * s
+        val dyStep = 1.6f * s
+        for (i in depthSteps downTo 1) {
+            c.drawRoundRect(
+                RectF(outer).apply { offset(dxStep * i, dyStep * i) },
+                outerR, outerR, edgePaint
+            )
+        }
+
+        // Front metallic frame chassis
+        val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(outer.left, outer.top, outer.right, outer.bottom, p.finish.bodyStart, p.finish.bodyEnd, Shader.TileMode.CLAMP)
+        }
+        c.drawRoundRect(outer, outerR, outerR, facePaint)
+        c.drawRoundRect(
+            outer, outerR, outerR,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = max(1.6f, 2.2f * s)
+                color = p.finish.rimColor
+            }
+        )
+
+        c.drawRoundedBitmap(product, null, dest, cornerR)
+        if (p.glassReflection) drawGlassReflection(c, dest, cornerR)
+        c.restore()
+    }
+
+    /** Classic matte Polaroid instant-print studio card with crisp paper bevel & bottom photo margin. */
+    private fun drawPolaroidCard(
+        c: Canvas,
+        product: Bitmap,
+        avail: RectF,
+        p: MockupParams,
+        s: Float
+    ) {
+        val sidePad = max(24f * s, min(avail.width(), avail.height()) * 0.055f)
+        val bottomExtra = sidePad * 2.85f
+        val photoMax = RectF(
+            avail.left + sidePad,
+            avail.top + sidePad,
+            avail.right - sidePad,
+            (avail.bottom - bottomExtra).coerceAtLeast(avail.top + sidePad + 32f)
+        )
+        val photoRect = fitCenteredRect(product.width, product.height, photoMax)
+        val cardOuter = RectF(
+            photoRect.left - sidePad,
+            photoRect.top - sidePad,
+            photoRect.right + sidePad,
+            photoRect.bottom + bottomExtra
+        )
+        val cardR = max(8f * s, min(18f * s, sidePad * 0.45f))
+
+        drawDropShadow(c, cardOuter, cardR, p.shadow, s)
+
+        // Warm textured instant-print ivory paper stock
+        val paperPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                cardOuter.left, cardOuter.top, cardOuter.right, cardOuter.bottom,
+                Color.rgb(254, 253, 249), Color.rgb(242, 238, 229), Shader.TileMode.CLAMP
+            )
+        }
+        c.drawRoundRect(cardOuter, cardR, cardR, paperPaint)
+        c.drawRoundRect(
+            cardOuter, cardR, cardR,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = max(1.2f, 1.8f * s)
+                color = Color.argb(65, 15, 23, 42)
+            }
+        )
+
+        // Recessed photo print window
+        c.drawRoundedBitmap(product, null, photoRect, 4f * s)
+        c.drawRoundRect(
+            photoRect, 4f * s, 4f * s,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = max(1f, 1.4f * s)
+                color = Color.argb(45, 15, 23, 42)
+            }
+        )
+        if (p.glassReflection) drawGlassReflection(c, photoRect, 4f * s)
+
+        // Handwritten-style bottom instant-print caption line (uses watermark or headline if present)
+        val caption = p.watermark.ifBlank { p.headline }.trim()
+        if (caption.isNotBlank()) {
+            val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+                textSize = min(cardOuter.width(), bottomExtra) * 0.34f
+                color = Color.rgb(42, 46, 56)
+            }
+            c.drawText(caption, cardOuter.centerX(), photoRect.bottom + bottomExtra * 0.62f, tp)
+        }
+    }
+
+    /** Multi-layer floating Glass Bento keynote showcase frame with frosted pedestal & subtle badge bar. */
+    private fun drawGlassBentoCard(
+        c: Canvas,
+        product: Bitmap,
+        avail: RectF,
+        cornerR: Float,
+        p: MockupParams,
+        bgIsLight: Boolean,
+        s: Float
+    ) {
+        val outerPad = max(24f * s, min(avail.width(), avail.height()) * 0.048f)
+        val innerPad = outerPad * 0.52f
+        val contentMax = RectF(avail).apply { inset(outerPad + innerPad, outerPad + innerPad) }
+        val dest = fitCenteredRect(product.width, product.height, contentMax)
+
+        val midBox = RectF(dest).apply { inset(-innerPad, -innerPad) }
+        val outerBox = RectF(midBox).apply { inset(-outerPad * 0.62f, -outerPad * 0.62f) }
+        val midR = cornerR + innerPad * 0.65f
+        val outerR = midR + outerPad * 0.45f
+
+        drawDropShadow(c, outerBox, outerR, p.shadow, s)
+
+        // Outer translucent glass pedestal
+        val outerFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                outerBox.left, outerBox.top, outerBox.right, outerBox.bottom,
+                if (bgIsLight) Color.argb(135, 255, 255, 255) else Color.argb(46, 255, 255, 255),
+                if (bgIsLight) Color.argb(65, 255, 255, 255) else Color.argb(14, 255, 255, 255),
+                Shader.TileMode.CLAMP
+            )
+        }
+        c.drawRoundRect(outerBox, outerR, outerR, outerFill)
+        c.drawRoundRect(
+            outerBox, outerR, outerR,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = max(1.5f, 2f * s)
+                color = if (bgIsLight) Color.argb(200, 255, 255, 255) else Color.argb(115, 255, 255, 255)
+            }
+        )
+
+        // Inner frosted crisp mat
+        c.drawRoundRect(
+            midBox, midR, midR,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (bgIsLight) Color.argb(175, 255, 255, 255) else Color.argb(34, 255, 255, 255)
+            }
+        )
+        c.drawRoundRect(
+            midBox, midR, midR,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = max(1f, 1.4f * s)
+                color = if (bgIsLight) Color.argb(140, 203, 213, 225) else Color.argb(72, 255, 255, 255)
+            }
+        )
+
+        c.drawRoundedBitmap(product, null, dest, cornerR)
+        if (p.glassReflection) drawGlassReflection(c, dest, cornerR)
+    }
+
+    private fun drawCanvasPattern(
+        c: Canvas,
+        pattern: CanvasPattern,
+        w: Int,
+        h: Int,
+        bgIsLight: Boolean,
+        s: Float
+    ) {
+        val ink = if (bgIsLight) Color.argb(28, 15, 23, 42) else Color.argb(34, 255, 255, 255)
+        when (pattern) {
+            CanvasPattern.NONE -> Unit
+            CanvasPattern.DOT_GRID -> {
+                val step = max(26f * s, min(w, h) * 0.036f)
+                val r = max(1.6f * s, 2.2f * s)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
+                var y = step * 0.5f
+                while (y < h) {
+                    var x = step * 0.5f
+                    while (x < w) {
+                        c.drawCircle(x, y, r, paint)
+                        x += step
+                    }
+                    y += step
+                }
+            }
+            CanvasPattern.ARCHITECT_GRID -> {
+                val step = max(48f * s, min(w, h) * 0.068f)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = if (bgIsLight) Color.argb(20, 15, 23, 42) else Color.argb(22, 255, 255, 255)
+                    strokeWidth = max(1f, 1.4f * s)
+                }
+                var x = step
+                while (x < w) {
+                    c.drawLine(x, 0f, x, h.toFloat(), paint)
+                    x += step
+                }
+                var y = step
+                while (y < h) {
+                    c.drawLine(0f, y, w.toFloat(), y, paint)
+                    y += step
+                }
+            }
+            CanvasPattern.DIAGONAL_STRIPE -> {
+                val step = max(42f * s, min(w, h) * 0.055f)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = if (bgIsLight) Color.argb(18, 15, 23, 42) else Color.argb(20, 255, 255, 255)
+                    strokeWidth = max(1.2f, 1.6f * s)
+                }
+                var x = -h.toFloat()
+                while (x < w + h) {
+                    c.drawLine(x, h.toFloat(), x + h.toFloat(), 0f, paint)
+                    x += step
+                }
+            }
+            CanvasPattern.SPOTLIGHT -> {
+                val rad = max(w, h) * 0.82f
+                val spot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(
+                        w * 0.5f, h * 0.08f, rad,
+                        if (bgIsLight) Color.argb(95, 255, 255, 255) else Color.argb(75, 255, 255, 255),
+                        Color.TRANSPARENT,
+                        Shader.TileMode.CLAMP
+                    )
+                }
+                c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), spot)
+            }
+        }
+    }
+
+    private fun drawPromoBadge(
+        c: Canvas,
+        text: String,
+        position: MockupBadgePosition,
+        w: Int,
+        h: Int,
+        pad: Float,
+        bgIsLight: Boolean,
+        s: Float
+    ) {
+        val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = min(w, h) * 0.030f
+            color = Color.WHITE
+            letterSpacing = 0.09f
+        }
+        val textW = tp.measureText(text)
+        val padH = 26f * s
+        val pillW = textW + padH * 2f
+        val pillH = tp.textSize * 2.15f
+        val margin = max(pad * 0.45f, 36f * s)
+
+        val rect = when (position) {
+            MockupBadgePosition.TOP_RIGHT -> RectF(w - margin - pillW, margin, w - margin, margin + pillH)
+            MockupBadgePosition.TOP_LEFT -> RectF(margin, margin, margin + pillW, margin + pillH)
+            MockupBadgePosition.BOTTOM_RIGHT -> RectF(w - margin - pillW, h - margin - pillH, w - margin, h - margin)
+        }
+        val r = pillH * 0.5f
+
+        drawDropShadow(c, rect, r, 0.45f, s)
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                rect.left, rect.top, rect.right, rect.bottom,
+                if (bgIsLight) Color.rgb(37, 99, 235) else Color.rgb(6, 182, 212),
+                if (bgIsLight) Color.rgb(79, 70, 229) else Color.rgb(37, 99, 235),
+                Shader.TileMode.CLAMP
+            )
+        }
+        c.drawRoundRect(rect, r, r, fillPaint)
+        c.drawRoundRect(
+            rect, r, r,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = max(1.2f, 1.8f * s)
+                color = Color.argb(165, 255, 255, 255)
+            }
+        )
+        val fm = tp.fontMetrics
+        val baseline = rect.centerY() - (fm.ascent + fm.descent) * 0.5f
+        c.drawText(text, rect.left + padH, baseline, tp)
     }
 
     private fun drawDropShadow(c: Canvas, rect: RectF, cornerR: Float, shadowStrength: Float, s: Float) {
@@ -666,6 +1133,9 @@ object MockupRenderer {
             is MockBackground.BlurredImage -> {
                 return drawBlurredBackdrop(c, product, w, h)
             }
+            is MockBackground.SmartPalette -> {
+                return drawSmartPaletteBackdrop(c, product, w, h)
+            }
             is MockBackground.Mesh -> {
                 c.drawColor(bg.preset.base)
                 val big = max(w, h).toFloat()
@@ -681,6 +1151,47 @@ object MockupRenderer {
                 return bg.preset.light
             }
         }
+    }
+
+    /** Automatically extracts dominant colors from the photo to synthesize a harmonious studio mesh backdrop. */
+    private fun drawSmartPaletteBackdrop(c: Canvas, src: Bitmap, w: Int, h: Int): Boolean {
+        val sw = src.width.coerceAtLeast(1)
+        val sh = src.height.coerceAtLeast(1)
+        fun sampleRegion(cxFrac: Float, cyFrac: Float): Int {
+            val sx = (sw * cxFrac).toInt().coerceIn(0, sw - 1)
+            val sy = (sh * cyFrac).toInt().coerceIn(0, sh - 1)
+            return src.getPixel(sx, sy)
+        }
+        val c1 = sampleRegion(0.22f, 0.22f)
+        val c2 = sampleRegion(0.78f, 0.30f)
+        val c3 = sampleRegion(0.50f, 0.78f)
+        val avgR = (Color.red(c1) + Color.red(c2) + Color.red(c3)) / 3
+        val avgG = (Color.green(c1) + Color.green(c2) + Color.green(c3)) / 3
+        val avgB = (Color.blue(c1) + Color.blue(c2) + Color.blue(c3)) / 3
+        val lum = (0.299 * avgR + 0.587 * avgG + 0.114 * avgB) / 255.0
+
+        val base = if (lum > 0.58) {
+            Color.rgb((avgR * 0.25f + 245 * 0.75f).toInt(), (avgG * 0.25f + 247 * 0.75f).toInt(), (avgB * 0.25f + 252 * 0.75f).toInt())
+        } else {
+            Color.rgb((avgR * 0.28f + 10 * 0.72f).toInt(), (avgG * 0.28f + 14 * 0.72f).toInt(), (avgB * 0.28f + 24 * 0.72f).toInt())
+        }
+        c.drawColor(base)
+        val big = max(w, h).toFloat()
+        listOf(
+            Blob(0.18f, 0.18f, 0.85f, Color.argb(145, Color.red(c1), Color.green(c1), Color.blue(c1))),
+            Blob(0.84f, 0.24f, 0.88f, Color.argb(140, Color.red(c2), Color.green(c2), Color.blue(c2))),
+            Blob(0.50f, 0.84f, 0.90f, Color.argb(130, Color.red(c3), Color.green(c3), Color.blue(c3)))
+        ).forEach { b ->
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    b.x * w, b.y * h, b.r * big,
+                    b.color, b.color and 0x00FFFFFF,
+                    Shader.TileMode.CLAMP
+                )
+            }
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        }
+        return lum > 0.58
     }
 
     /** Generates a smooth gaussian-like blurred canvas derived directly from the source photo's colors. */
